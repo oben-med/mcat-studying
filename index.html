@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road to 520</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a study cockpit. Sticky top bar with countdown + sync state, tab row, one working view at a time. */
+:root{
+  --bg:#f3f4f8; --surface:#ffffff; --sunk:#eceef5; --ink:#141a2e; --muted:#5a6178; --line:#dcdfe9;
+  --accent:#2f4fd8; --accent-soft:#e6eafc; --accent-ink:#ffffff; --hi:#d99a0b;
+  --good:#1d8a57; --good-soft:#e2f4ea; --warn:#b97c00; --warn-soft:#fbf1d9; --bad:#c2413a; --bad-soft:#fbe5e3;
+  --s-BC:#7b4dd6; --s-BIO:#2a8a4a; --s-GC:#2f6fd8; --s-OC:#d06a1c; --s-PHY:#0f8b8d; --s-PS:#c43f7e; --s-SKL:#6b7186;
+  --display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r:10px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1120; --surface:#161a2c; --sunk:#1d2236; --ink:#e8eaf3; --muted:#9ba2ba; --line:#2a304a;
+    --accent:#8299ff; --accent-soft:#232b52; --accent-ink:#0e1120; --hi:#f0b53a;
+    --good:#4cc488; --good-soft:#163428; --warn:#e3b04a; --warn-soft:#3a2f14; --bad:#f07b72; --bad-soft:#3d1d1c;
+    --s-BC:#a684f2; --s-BIO:#5cc47e; --s-GC:#6f9cf2; --s-OC:#f0995a; --s-PHY:#3cc2c4; --s-PS:#ec78ad; --s-SKL:#9aa0b6;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1120; --surface:#161a2c; --sunk:#1d2236; --ink:#e8eaf3; --muted:#9ba2ba; --line:#2a304a;
+  --accent:#8299ff; --accent-soft:#232b52; --accent-ink:#0e1120; --hi:#f0b53a;
+  --good:#4cc488; --good-soft:#163428; --warn:#e3b04a; --warn-soft:#3a2f14; --bad:#f07b72; --bad-soft:#3d1d1c;
+  --s-BC:#a684f2; --s-BIO:#5cc47e; --s-GC:#6f9cf2; --s-OC:#f0995a; --s-PHY:#3cc2c4; --s-PS:#ec78ad; --s-SKL:#9aa0b6;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:21px;font-weight:700}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:1080px;margin:0 auto;padding:10px 16px 0;display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:baseline;gap:10px}
+.logo b{font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.01em}
+.logo span{font-size:13px;color:var(--muted)}
+.count{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.count strong{font-family:var(--mono);font-size:15px;color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.wait{background:var(--warn-soft);color:var(--warn)}
+.pill.off{background:var(--bad-soft);color:var(--bad)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -4px}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{padding:9px 12px 10px;text-decoration:none;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs a .badge{margin-left:6px;font-family:var(--mono);font-size:11px;background:var(--accent);color:var(--accent-ink);padding:1px 6px;border-radius:999px}
+
+main{max-width:1080px;margin:0 auto;padding:22px 16px 80px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.grid2.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:820px){.grid2,.grid2.even{grid-template-columns:minmax(0,1fr)}}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.hero-l{display:flex;flex-direction:column;gap:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500;font-size:14px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--accent);padding:4px 8px}
+.btn.small{padding:4px 9px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:2px}
+.tile .v{font-family:var(--mono);font-size:24px;font-weight:500}
+.tile .k{font-size:12px;color:var(--muted)}
+.bar{height:6px;background:var(--sunk);border-radius:999px;overflow:hidden}
+.bar>span{display:block;height:100%;background:var(--accent);border-radius:999px}
+
+/* tasks */
+.tasks{display:flex;flex-direction:column}
+.task{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.task input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
+.task .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.task .t b{font-weight:600}
+.task .t .d{font-size:13px;color:var(--muted)}
+.task.done .t b{text-decoration:line-through;color:var(--muted)}
+.task .m{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;padding-top:3px}
+.task .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.kind{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:4px;background:var(--sunk);color:var(--muted);margin-right:6px;vertical-align:1px}
+.subj{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.subj::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--sc,var(--muted))}
+
+/* plan */
+details.week{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.week[open]{border-color:var(--accent)}
+details.week summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:64px minmax(0,1fr) 120px;gap:12px;align-items:center}
+details.week summary::-webkit-details-marker{display:none}
+@media (max-width:600px){details.week summary{grid-template-columns:52px minmax(0,1fr)} details.week summary .wk-prog{grid-column:1 / -1}}
+.wk-n{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.wk-n b{display:block;font-family:var(--display);font-size:22px;color:var(--ink)}
+.wk-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wk-t .ph{font-size:12px;color:var(--muted)}
+.wk-prog{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);text-align:right}
+.wk-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:14px}
+.wk-note{font-size:13px;background:var(--warn-soft);color:var(--ink);padding:8px 12px;border-radius:8px}
+.day h4{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:center}
+.day.is-today h4{color:var(--accent)}
+.phase-band{display:flex;gap:4px;margin-top:4px}
+.phase-band span{flex:1;height:8px;border-radius:3px;background:var(--sunk)}
+
+/* course */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:13px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lessons{display:flex;flex-direction:column}
+.lrow{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.lrow:hover{background:var(--sunk)}
+.lrow .stripe{align-self:stretch;border-radius:2px;background:var(--sc)}
+.lrow .lt{display:flex;flex-direction:column;min-width:0}
+.lrow .lt b{font-weight:600}
+.conf{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.conf.c0{background:var(--sunk);color:var(--muted)}
+.conf.c1{background:var(--bad-soft);color:var(--bad)}
+.conf.c2{background:var(--warn-soft);color:var(--warn)}
+.conf.c3{background:var(--good-soft);color:var(--good)}
+.mastery{display:flex;flex-direction:column;gap:8px}
+.mrow{display:grid;grid-template-columns:120px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:13px}
+.stack{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--sunk)}
+.stack span{height:100%}
+
+/* lesson */
+.lesson-head{display:flex;flex-direction:column;gap:8px}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:14px}
+.notes{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:72ch}
+.recall{display:flex;flex-direction:column;gap:8px}
+.flip{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--sunk);cursor:pointer;text-align:left;width:100%}
+.flip .a{display:none;margin-top:6px;color:var(--good);font-weight:500}
+.flip.open .a{display:block}
+.confbtns{display:flex;gap:8px;flex-wrap:wrap}
+.confbtns button[aria-pressed="true"].c1{background:var(--bad);color:#fff;border-color:var(--bad)}
+.confbtns button[aria-pressed="true"].c2{background:var(--warn);color:#fff;border-color:var(--warn)}
+.confbtns button[aria-pressed="true"].c3{background:var(--good);color:#fff;border-color:var(--good)}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q .stem{white-space:pre-wrap}
+.q .opt{display:block;text-align:left;width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.q .opt.right{border-color:var(--good);background:var(--good-soft)}
+.q .opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.q .exp{font-size:14px;background:var(--sunk);padding:8px 10px;border-radius:7px}
+
+/* review */
+.fc{min-height:220px;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center;padding:28px 18px}
+.fc .qq{font-family:var(--display);font-size:22px;font-weight:500;line-height:1.3;text-wrap:balance}
+.fc .aa{font-size:17px;color:var(--good);font-weight:500;max-width:60ch;margin:0 auto}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grades .btn{flex-direction:column;gap:0;padding:8px}
+.grades .btn small{font-family:var(--mono);font-size:11px;color:var(--muted)}
+
+/* forms + tables */
+form.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end}
+label.fl{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:500;color:var(--muted)}
+input.in,select.in,textarea.in{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface);width:100%;min-width:0}
+textarea.in{resize:vertical;min-height:70px}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.chart svg{width:100%;height:auto;display:block}
+.empty{padding:18px;text-align:center;color:var(--muted);background:var(--sunk);border-radius:8px;font-size:14px}
+
+/* tutor */
+.chat{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto;padding-right:4px}
+.msg{padding:10px 12px;border-radius:10px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--accent);color:var(--accent-ink)}
+.msg.a{align-self:flex-start;background:var(--sunk)}
+.guide p+p{margin-top:8px}
+.guide ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="logo"><b>Road to 520</b><span>MCAT · Apr 17, 2027</span></div>
+      <div class="count"><span><strong id="daysLeft">–</strong> days left</span><span id="sync" class="pill wait"><i></i>Connecting…</span></div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a href="#today">Today</a>
+      <a href="#plan">Plan</a>
+      <a href="#course">Course</a>
+      <a href="#review">Review<span class="badge" id="dueBadge" hidden></span></a>
+      <a href="#scores">Scores</a>
+      <a href="#tutor">Tutor</a>
+      <a href="#guide">How it works</a>
+    </nav>
+  </div>
+</header>
+<main id="view"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+// ===== Course content =====
+const SUBJ = {
+  BC:{n:"Biochemistry", book:["OpenStax Biology 2e","https://openstax.org/details/books/biology-2e"]},
+  BIO:{n:"Biology", book:["OpenStax Biology 2e","https://openstax.org/details/books/biology-2e"]},
+  GC:{n:"General Chemistry", book:["OpenStax Chemistry 2e","https://openstax.org/details/books/chemistry-2e"]},
+  OC:{n:"Organic Chemistry", book:["OpenStax Organic Chemistry","https://openstax.org/details/books/organic-chemistry"]},
+  PHY:{n:"Physics", book:["OpenStax College Physics 2e","https://openstax.org/details/books/college-physics-2e"]},
+  PS:{n:"Psych / Soc", book:["OpenStax Psychology 2e","https://openstax.org/details/books/psychology-2e"]},
+  SKL:{n:"Skills & Strategy", book:null}
+};
+const LESSONS = [];
+function L(id,s,t,n,c){LESSONS.push({id,s,t,n,c});}
+
+// ---------- Skills ----------
+L("skl-start","SKL","Start here: how the MCAT works and how to stop cramming",[
+"4 sections: Chem/Phys (59 Q, 95 min), CARS (53 Q, 90 min), Bio/Biochem (59 Q, 95 min), Psych/Soc (59 Q, 95 min). About 7.5 hours including breaks.",
+"Each section is scored 118–132; the total is 472–528. A 520 means averaging 130 per section, roughly the top 1–2% of test takers.",
+"Biochem is the highest-yield subject: about 25% of Bio/Biochem AND about 25% of Chem/Phys. That's why this course starts with it while you're taking the class.",
+"Cramming works for a midterm because the test is next week. The MCAT tests 6+ courses at once, months after you learned them. Memory you don't retrieve fades within days.",
+"The fix is spaced retrieval: learn it once, then re-test yourself on a schedule. Every lesson here adds flashcards to your Review deck, and the deck brings them back right before you'd forget.",
+"Rule 1: never skip reviews (30–45 min a day, even on light days). Rule 2: test yourself before you feel ready. Rule 3: every missed question goes in the Error Log with WHY you missed it.",
+"The MCAT rewards applying ideas to unfamiliar passages. Content gets you to ~510; practice questions plus deep review get you to 520."
+],[
+["What section score do you need for a 520?","About 130 in each of the four sections (scale 118–132)."],
+["Which subject appears in both Bio/Biochem and Chem/Phys?","Biochemistry, about 25% of each."],
+["Why does cramming fail for the MCAT?","Memory without repeated retrieval fades in days; the MCAT tests months of material at once. Spaced retrieval keeps it."]]);
+
+L("skl-cars","SKL","CARS strategy",[
+"CARS: 9 passages, 53 questions, 90 minutes, about 10 minutes per passage. No outside knowledge is needed; every answer is supported by the passage.",
+"Read for the author's main idea and tone, not details. After each paragraph, state its point in about 5 words. After the passage, state the author's thesis in one sentence.",
+"Question types: Foundations of Comprehension (~30%: main idea, meaning of terms), Reasoning Within the Text (~30%: how claims support each other), Reasoning Beyond the Text (~40%: apply the ideas to new situations).",
+"Wrong answers are often too extreme ('always', 'never', 'proves'), out of scope, opposite to the author, or true but not answering the question.",
+"For every answer you pick, point to the line that supports it. Review every question, including ones you got right: why is the right answer right and each wrong one wrong?",
+"CARS improves with daily practice over months, not with cramming. That's why it's in your plan almost every day."
+],[
+["CARS timing?","9 passages, 53 questions, 90 minutes: about 10 minutes per passage."],
+["The three CARS skill categories and their weights?","Foundations of Comprehension 30%, Reasoning Within the Text 30%, Reasoning Beyond the Text 40%."],
+["Common traits of wrong CARS answers?","Extreme wording, out of scope, opposite of the author's view, or true but irrelevant to the question."]]);
+
+L("skl-math","SKL","MCAT math without a calculator",[
+"There is no calculator on the MCAT. Round aggressively; answer choices are usually far apart. Work in scientific notation.",
+"Logs: log(10^x) = x; log(ab) = log a + log b; log 2 ≈ 0.3, log 3 ≈ 0.48, log 5 ≈ 0.7; ln x ≈ 2.3 × log x.",
+"Exponents: 10^a × 10^b = 10^(a+b); 10^a / 10^b = 10^(a−b); √(10^−6) = 10^−3.",
+"Proportionality: if y ∝ x², tripling x makes y 9×. Many physics questions are 'what happens if…' ratio questions with no real calculation.",
+"Carry units through every calculation; answer choices with the wrong units are out.",
+"Trig values: sin 30° = 0.5, sin 45° ≈ 0.71, sin 60° ≈ 0.87, sin 90° = 1. Cosine runs in reverse (cos 60° = 0.5)."
+],[
+["log(2 × 10⁻⁵) ≈ ?","≈ −4.7 (0.3 − 5)."],
+["F ∝ 1/r². If r triples, F changes by?","1/9."],
+["sin 60° ≈ ?","≈ 0.87 (√3/2)."]]);
+
+L("skl-stats","SKL","Research methods and statistics",[
+"Mean, median, mode. Right (positive) skew: mean > median. Left skew: mean < median. Outliers pull the mean.",
+"Normal curve: 68% of data within ±1 SD, 95% within ±2 SD, 99.7% within ±3 SD.",
+"Hypothesis testing: the null hypothesis says there is no effect. p < 0.05 means you reject the null (statistically significant). Type I error = false positive (α). Type II error = false negative (β). Power = 1 − β, which rises with sample size.",
+"Correlation (r from −1 to +1) does not show causation. If a 95% confidence interval for a difference includes 0 (or for a ratio includes 1), the result is not significant.",
+"Validity = measuring the right thing (internal vs external validity). Reliability = consistency of the measurement.",
+"Most MCAT stats questions are about reading figures: axes, units, error bars, trends. Practice reading every figure before the questions."
+],[
+["Type I error?","Rejecting a true null hypothesis (a false positive)."],
+["Right-skewed distribution: mean vs median?","Mean > median."],
+["How do you increase statistical power?","Larger sample size (also larger effect size or higher α)."]]);
+
+L("skl-design","SKL","Experimental design, bias and ethics",[
+"Independent variable (manipulated) → dependent variable (measured). Use a control group and watch for confounding variables.",
+"Random assignment protects internal validity (groups are comparable). Random sampling protects external validity (results generalize).",
+"Study types: experimental (can show causation); observational: cohort (exposure → follow for outcome), case-control (start with the outcome, look back), cross-sectional (one point in time).",
+"Biases: selection, detection, observer, recall, attrition, Hawthorne effect (people change when watched), placebo effect. Blinding reduces bias.",
+"Hill's criteria for causation: temporality (required), strength, dose–response, consistency, plausibility, and others.",
+"Ethics: respect for persons (informed consent), beneficence, non-maleficence, justice. An IRB approves studies; deception requires debriefing."
+],[
+["Random assignment vs random sampling?","Assignment → internal validity (comparable groups). Sampling → external validity (generalizability)."],
+["Which Hill criterion is required for causation?","Temporality: the cause must come before the effect."],
+["Hawthorne effect?","People change their behavior because they know they're being observed."]]);
+
+L("skl-fl","SKL","How to take and review a full-length",[
+"Take every full-length like the real test: same start time as your exam (usually around 8 AM), timed, only the official breaks (10, 30, 10 min), no phone.",
+"Review takes about as long as the test. For EVERY question (right, wrong, or guessed): why is the right answer right, why is each wrong answer wrong, what will you do differently?",
+"Classify every miss: content gap, misread/careless, reasoning error, or timing. Log it in the Error Log (Scores tab).",
+"Content gaps → redo that lesson and its cards. Misreads → slow down on question stems. Reasoning → redo the passage untimed. Timing → more timed passage sets.",
+"Don't react to one score. Look at the trend across 3+ exams and at section patterns.",
+"AAMC exams are the closest to the real test. Their explanations are the most valuable material you own."
+],[
+["How long should a full-length review take?","About as long as the test itself, spread over 1–2 days."],
+["Four categories of missed questions?","Content gap, misread/careless, reasoning error, timing."],
+["Official MCAT break lengths?","10 min, 30 min, 10 min (all optional)."]]);
+
+// ---------- Biochemistry ----------
+L("bc-aa","BC","Amino acids",[
+"20 standard amino acids share an α-carbon with an amine, a carboxyl, an H, and an R group. All are L. All L amino acids are S except cysteine (R); glycine is achiral.",
+"Nonpolar: Gly, Ala, Val, Leu, Ile, Met, Pro, Phe, Trp. Polar uncharged: Ser, Thr, Asn, Gln, Cys, Tyr. Acidic (−): Asp, Glu. Basic (+): Lys, Arg, His. Aromatic: Phe, Tyr, Trp.",
+"pKa values: α-COOH ≈ 2, α-NH3+ ≈ 9–10. Side chains: Asp/Glu ≈ 4, His ≈ 6, Cys ≈ 8, Tyr ≈ 10, Lys ≈ 10.5, Arg ≈ 12.5.",
+"pH below a group's pKa → protonated. pH above pKa → deprotonated. At pH 7.4, Asp/Glu are −, Lys/Arg are +, His is mostly neutral.",
+"Isoelectric point (pI) = pH where net charge is 0. Neutral amino acids: average the two pKas (≈ 6). Acidic: average the two acidic pKas. Basic: average the two basic pKas.",
+"Peptide bond: formed by condensation (loses water), broken by hydrolysis. Planar and rigid because of resonance (partial double-bond character). Two Cys oxidize to a disulfide bond (cystine).",
+"Learn all 20 by structure plus 1- and 3-letter codes. Tricky ones: F = Phe, W = Trp, Y = Tyr, K = Lys, R = Arg, D = Asp, E = Glu, N = Asn, Q = Gln."
+],[
+["pI of a neutral amino acid with pKas 2.3 and 9.6?","(2.3 + 9.6) / 2 ≈ 5.95."],
+["Which amino acids are basic?","Lys (K), Arg (R), His (H)."],
+["Which L-amino acid has R configuration?","Cysteine (its CH2SH group outranks COOH in CIP priority)."],
+["One-letter codes for Trp, Tyr, Phe?","W, Y, F."]]);
+
+L("bc-protein","BC","Protein structure and function",[
+"Primary = amino acid sequence (peptide bonds). Secondary = α-helix and β-sheet (backbone H-bonds). Tertiary = 3D fold from R-group interactions (hydrophobic effect, H-bonds, salt bridges, disulfides). Quaternary = multiple subunits.",
+"Proline breaks α-helices (rigid ring, no backbone N–H). Glycine is flexible and common in turns.",
+"Folding is driven mostly by the hydrophobic effect: burying nonpolar side chains increases the entropy of surrounding water.",
+"Denaturation (heat, extreme pH, urea, detergents) destroys 2°, 3° and 4° structure but leaves primary structure intact.",
+"Hemoglobin: 4 subunits, cooperative binding (sigmoidal curve). Right shift (O2 released) with ↑CO2, ↑H+ (Bohr effect), ↑2,3-BPG, ↑temperature. Myoglobin: 1 subunit, hyperbolic curve, higher affinity.",
+"Structural proteins: collagen (triple helix, needs vitamin C), keratin, elastin, actin, tubulin. Motor proteins: myosin, kinesin (toward + end), dynein (toward − end)."
+],[
+["What does denaturation leave intact?","Primary structure (the peptide bonds)."],
+["What shifts the hemoglobin–O2 curve right?","↑CO2, ↑H+ (lower pH), ↑2,3-BPG, ↑temperature."],
+["Which amino acid disrupts α-helices?","Proline."]]);
+
+L("bc-enz","BC","Enzymes and Michaelis–Menten kinetics",[
+"Enzymes lower activation energy (Ea) by stabilizing the transition state. They do NOT change ΔG, Keq, or the direction a reaction favors.",
+"Michaelis–Menten: v = Vmax[S] / (Km + [S]). Km = [S] at ½Vmax. Low Km = high affinity.",
+"kcat (turnover number) = Vmax / [E]total. Catalytic efficiency = kcat / Km.",
+"Lineweaver–Burk (1/v vs 1/[S]): y-intercept = 1/Vmax, x-intercept = −1/Km, slope = Km/Vmax.",
+"Cooperative enzymes (and hemoglobin) give sigmoidal curves. Hill coefficient > 1 = positive cooperativity.",
+"Cofactors are inorganic (metal ions); coenzymes are organic, often from vitamins: NAD+ (niacin, B3), FAD (riboflavin, B2), CoA (pantothenate, B5). Apoenzyme + cofactor = holoenzyme.",
+"Enzyme classes (LI'L HOT): Ligase, Isomerase, Lyase, Hydrolase, Oxidoreductase, Transferase."
+],[
+["What is Km?","The [S] at half Vmax. Lower Km = higher affinity."],
+["Lineweaver–Burk intercepts?","y-intercept = 1/Vmax; x-intercept = −1/Km."],
+["Do enzymes change ΔG or Keq?","No. They only lower Ea, so equilibrium is reached faster."]]);
+
+L("bc-enzreg","BC","Enzyme inhibition and regulation",[
+"Competitive: binds the active site. Km ↑, Vmax unchanged; overcome with more substrate. Lineweaver–Burk lines cross on the y-axis.",
+"Noncompetitive: binds an allosteric site on E and ES equally. Vmax ↓, Km unchanged. Lines cross on the x-axis.",
+"Uncompetitive: binds only the ES complex. Vmax and Km both ↓. Lines are parallel.",
+"Mixed: binds E and ES with different affinities. Vmax ↓; Km ↑ if it prefers E, ↓ if it prefers ES.",
+"Irreversible inhibitors covalently modify the enzyme (aspirin acetylates COX).",
+"Regulation: allosteric effectors, feedback inhibition (end product blocks an early committed step), phosphorylation, zymogens (inactive precursors such as trypsinogen and pepsinogen), and changing how much enzyme is made."
+],[
+["Competitive inhibitor: effect on Km and Vmax?","Km ↑, Vmax unchanged."],
+["Uncompetitive inhibitor: effect?","Km and Vmax both ↓; parallel Lineweaver–Burk lines."],
+["What is a zymogen?","An inactive enzyme precursor activated by cleavage (trypsinogen → trypsin)."]]);
+
+L("bc-carb","BC","Carbohydrates",[
+"Aldoses have an aldehyde; ketoses a ketone. Glucose = aldohexose, fructose = ketohexose, ribose = aldopentose.",
+"D/L is set by the chiral carbon farthest from the carbonyl: OH on the right in a Fischer projection = D. Most natural sugars are D.",
+"Ring closure makes a hemiacetal/hemiketal and a new chiral anomeric carbon (C1 in glucose). α = anomeric OH trans to CH2OH (down in a Haworth); β = up. Mutarotation interconverts them.",
+"Epimers differ at one chiral carbon: glucose/galactose at C4, glucose/mannose at C2. Anomers are epimers at the anomeric carbon.",
+"Disaccharides: sucrose = glucose α1→β2 fructose (non-reducing); lactose = galactose β1→4 glucose; maltose = glucose α1→4 glucose.",
+"Polysaccharides: starch (amylose α1→4; amylopectin adds α1→6 branches), glycogen (α1→4, more α1→6 branches), cellulose (β1→4; humans can't digest it).",
+"Reducing sugars have a free anomeric carbon and test positive with Tollens' and Benedict's reagents."
+],[
+["Glucose and galactose are epimers at which carbon?","C4."],
+["Why is sucrose non-reducing?","Both anomeric carbons are tied up in the glycosidic bond."],
+["Cellulose vs glycogen linkages?","Cellulose β1→4; glycogen α1→4 with α1→6 branches."]]);
+
+L("bc-glyc","BC","Glycolysis, gluconeogenesis, glycogen and the PPP",[
+"Glycolysis (cytoplasm): glucose → 2 pyruvate, net 2 ATP + 2 NADH. Irreversible steps: hexokinase/glucokinase, PFK-1, pyruvate kinase.",
+"PFK-1 is rate-limiting: activated by AMP and fructose-2,6-bisphosphate; inhibited by ATP and citrate. Insulin raises F2,6BP; glucagon lowers it.",
+"Without O2, lactate dehydrogenase turns pyruvate into lactate to regenerate NAD+ so glycolysis can continue.",
+"Gluconeogenesis (mainly liver) bypasses the irreversible steps: pyruvate carboxylase (mitochondria, needs biotin, activated by acetyl-CoA), PEPCK, fructose-1,6-bisphosphatase (rate-limiting), glucose-6-phosphatase.",
+"Glycogen synthase (rate-limiting for synthesis, ↑ by insulin) uses UDP-glucose. Glycogen phosphorylase (rate-limiting for breakdown, ↑ by glucagon/epinephrine) releases glucose-1-phosphate.",
+"Pentose phosphate pathway (cytoplasm) makes NADPH (fatty acid synthesis, antioxidant glutathione) and ribose-5-phosphate. Rate-limiting enzyme: glucose-6-phosphate dehydrogenase.",
+"Even-chain fatty acids cannot become glucose: acetyl-CoA can't be turned back into pyruvate."
+],[
+["Rate-limiting enzyme of glycolysis and its activators?","PFK-1; activated by AMP and fructose-2,6-bisphosphate."],
+["Two main products of the pentose phosphate pathway?","NADPH and ribose-5-phosphate."],
+["Why does anaerobic glycolysis make lactate?","To regenerate NAD+ so glycolysis can keep running."],
+["Rate-limiting enzyme of gluconeogenesis?","Fructose-1,6-bisphosphatase."]]);
+
+L("bc-tca","BC","Pyruvate dehydrogenase and the citric acid cycle",[
+"PDH complex (mitochondrial matrix): pyruvate → acetyl-CoA + CO2 + NADH. Irreversible. Needs thiamine pyrophosphate (B1), lipoic acid, CoA, FAD, NAD+. Inhibited by acetyl-CoA, NADH, ATP.",
+"Each turn of the citric acid cycle: 3 NADH, 1 FADH2, 1 GTP (or ATP), 2 CO2.",
+"Order (Can I Keep Selling Sex For Money, Officer?): Citrate, Isocitrate, α-Ketoglutarate, Succinyl-CoA, Succinate, Fumarate, Malate, Oxaloacetate.",
+"Rate-limiting enzyme: isocitrate dehydrogenase (activated by ADP and Ca²⁺; inhibited by ATP and NADH).",
+"Succinate dehydrogenase is both a cycle enzyme and Complex II of the electron transport chain (makes FADH2).",
+"Per glucose (2 turns): 6 NADH, 2 FADH2, 2 GTP, 4 CO2 from the cycle itself."
+],[
+["Products of one turn of the citric acid cycle?","3 NADH, 1 FADH2, 1 GTP, 2 CO2."],
+["Rate-limiting enzyme of the citric acid cycle?","Isocitrate dehydrogenase."],
+["Which cycle enzyme is also in the ETC?","Succinate dehydrogenase (Complex II)."]]);
+
+L("bc-etc","BC","Electron transport chain and oxidative phosphorylation",[
+"Location: inner mitochondrial membrane. NADH donates to Complex I; FADH2 enters at Complex II. Electrons go to CoQ → Complex III → cytochrome c → Complex IV → O2 (final acceptor) → H2O.",
+"Complexes I, III and IV pump H+ into the intermembrane space. Complex II does not.",
+"The proton-motive force drives H+ back through ATP synthase (F0 channel, F1 makes ATP). This is chemiosmotic coupling.",
+"Yield: about 2.5 ATP per NADH and 1.5 per FADH2; about 30–32 ATP per glucose.",
+"Uncouplers (2,4-DNP; thermogenin/UCP1 in brown fat) let H+ leak back: O2 use ↑, ATP ↓, heat ↑. Cyanide and CO block Complex IV: O2 use ↓ and ATP ↓.",
+"Cytosolic NADH enters through shuttles: glycerol-3-phosphate (becomes FADH2, ~1.5 ATP) or malate–aspartate (stays NADH, ~2.5 ATP)."
+],[
+["Final electron acceptor of the ETC?","O2, reduced to H2O at Complex IV."],
+["Which complexes pump protons?","I, III and IV (not II)."],
+["Effect of an uncoupler on O2 use and ATP?","O2 use ↑, ATP synthesis ↓, heat ↑."]]);
+
+L("bc-lipid","BC","Lipids and fatty acid metabolism",[
+"Lipid types: fatty acids, triacylglycerols (storage), phospholipids and sphingolipids (membranes), steroids (cholesterol → steroid hormones, bile acids), terpenes (vitamin A), eicosanoids (prostaglandins from arachidonic acid). Fat-soluble vitamins: A, D, E, K.",
+"Fatty acid synthesis (cytoplasm, liver): acetyl-CoA carboxylase (rate-limiting, needs biotin, activated by insulin and citrate) makes malonyl-CoA. Fatty acid synthase uses NADPH and makes palmitate (16:0).",
+"β-oxidation (mitochondria): acyl groups enter by the carnitine shuttle. Carnitine acyltransferase I is rate-limiting and inhibited by malonyl-CoA. Each round removes 2 carbons and makes 1 FADH2, 1 NADH, 1 acetyl-CoA.",
+"Ketone bodies (acetoacetate, β-hydroxybutyrate) are made in liver mitochondria during fasting, starvation or untreated type 1 diabetes. Brain and muscle use them; the liver cannot.",
+"Lipoproteins: chylomicrons (dietary fat from the gut), VLDL (liver triglycerides), LDL (delivers cholesterol), HDL (reverse cholesterol transport).",
+"Cholesterol synthesis is limited by HMG-CoA reductase, which statins inhibit."
+],[
+["Rate-limiting enzyme of fatty acid synthesis?","Acetyl-CoA carboxylase."],
+["Why don't fatty acid synthesis and β-oxidation run at the same time?","Malonyl-CoA inhibits carnitine acyltransferase I."],
+["Rate-limiting enzyme of cholesterol synthesis?","HMG-CoA reductase (the statin target)."]]);
+
+L("bc-integ","BC","Metabolic integration and amino acid metabolism",[
+"Fed state (insulin ↑): glycolysis, glycogen synthesis, fatty acid and protein synthesis. GLUT4 moves to the membrane in muscle and fat.",
+"Fasting (glucagon ↑): glycogen breakdown first (about a day), then gluconeogenesis and fat breakdown. In starvation the brain shifts to ketones, sparing protein.",
+"Fuel users: RBCs use only glucose (no mitochondria); the brain uses glucose plus ketones in starvation (not fatty acids); the liver makes ketones but can't use them.",
+"Amino acid breakdown: transamination moves the amino group to α-ketoglutarate (→ glutamate); oxidative deamination releases NH4+; the urea cycle in the liver makes urea.",
+"Glucogenic amino acids feed pyruvate or cycle intermediates and can become glucose. Purely ketogenic: leucine and lysine.",
+"Respiratory quotient (CO2 made / O2 used): carbohydrate ≈ 1.0, protein ≈ 0.8, fat ≈ 0.7.",
+"Hormones: cortisol (↑gluconeogenesis, protein breakdown), epinephrine (↑glycogen breakdown and lipolysis), thyroid hormone (↑basal metabolic rate)."
+],[
+["Which amino acids are purely ketogenic?","Leucine and lysine."],
+["Fuel for RBCs vs brain?","RBCs: glucose only. Brain: glucose, plus ketones during starvation."],
+["Where is urea made?","The liver (urea cycle, partly in mitochondria, partly in cytoplasm)."]]);
+
+L("bc-memb","BC","Membranes and transport",[
+"Fluid mosaic model: phospholipid bilayer with cholesterol (buffers fluidity), integral and peripheral proteins, and glycolipids. Unsaturated (kinked) fatty acids ↑ fluidity.",
+"Passive transport needs no ATP and runs down the gradient: simple diffusion (small nonpolar), facilitated diffusion (channels, carriers), osmosis.",
+"Active transport: primary uses ATP directly (Na+/K+ ATPase: 3 Na+ out, 2 K+ in). Secondary uses another ion's gradient (symport/antiport, e.g., the Na+-glucose cotransporter).",
+"Osmotic pressure Π = iMRT. Water moves toward higher solute concentration. Cell in hypotonic solution swells; in hypertonic, shrinks.",
+"Resting membrane potential ≈ −70 mV, mostly from K+ leak. Nernst equation for one ion; Goldman equation for several.",
+"Endocytosis (phagocytosis, pinocytosis, receptor-mediated with clathrin) and exocytosis.",
+"Junctions: tight (seal, block paracellular flow), desmosomes (anchor cells; intermediate filaments), gap junctions (channels between cytoplasms)."
+],[
+["Na+/K+ ATPase stoichiometry?","3 Na+ out, 2 K+ in per ATP."],
+["Secondary active transport?","Using an existing ion gradient (often Na+) to move another solute against its gradient."],
+["Osmotic pressure formula?","Π = iMRT."]]);
+
+L("bc-dna","BC","Nucleic acids, DNA replication and repair",[
+"Nucleotide = sugar + phosphate + base. Purines (2 rings): A, G. Pyrimidines (1 ring): C, T, U. A=T has 2 H-bonds; G≡C has 3, so more GC → higher melting temperature.",
+"DNA strands are antiparallel and written 5'→3'. Chargaff: in double-stranded DNA, %A = %T and %G = %C.",
+"Replication is semiconservative. Helicase unwinds; single-strand binding proteins stabilize; topoisomerase relieves supercoiling; primase lays an RNA primer; DNA polymerase builds 5'→3' (pol III in prokaryotes; δ and ε in eukaryotes); pol I removes primers; ligase seals.",
+"Leading strand is continuous. Lagging strand is made in Okazaki fragments.",
+"Telomeres (TTAGGG repeats) shorten with each division; telomerase extends them in stem cells and many cancers.",
+"Repair: proofreading (3'→5' exonuclease), mismatch repair (MSH2/MLH1), nucleotide excision (bulky lesions like UV thymine dimers; defective in xeroderma pigmentosum), base excision (single damaged bases), and double-strand break repair (NHEJ, homologous recombination).",
+"Oncogenes: gain-of-function mutations in proto-oncogenes (one hit). Tumor suppressors (p53, Rb): loss of function in both copies (two hits)."
+],[
+["Which base pair has 3 hydrogen bonds?","G–C."],
+["Which repair pathway fixes thymine dimers?","Nucleotide excision repair."],
+["What does DNA ligase do?","Seals nicks between Okazaki fragments by forming phosphodiester bonds."]]);
+
+L("bc-txn","BC","Transcription and RNA processing",[
+"RNA polymerase reads the template (antisense) strand 3'→5' and builds RNA 5'→3'. The RNA matches the coding (sense) strand, with U instead of T. No primer needed.",
+"Eukaryotic RNA polymerases: I (rRNA, in the nucleolus), II (mRNA and snRNA; TATA box ~25 bp upstream), III (tRNA, 5S rRNA).",
+"Promoters plus transcription factors start transcription; enhancers can act from far away.",
+"mRNA processing in the nucleus: 5' cap (7-methylguanosine), 3' poly-A tail, and splicing by the spliceosome (snRNPs) to remove introns and join exons.",
+"Alternative splicing lets one gene make several proteins.",
+"Prokaryotes: no nucleus, so transcription and translation happen together. No splicing; mRNA is often polycistronic."
+],[
+["What does RNA polymerase II make?","mRNA (and most snRNA)."],
+["Three steps of eukaryotic mRNA processing?","5' cap, 3' poly-A tail, splicing out introns."],
+["In which direction is the template strand read?","3'→5' (RNA is built 5'→3')."]]);
+
+L("bc-tln","BC","Translation and the genetic code",[
+"Codons are 3 nucleotides: 64 codons for 20 amino acids, so the code is degenerate (wobble at the third base). Start: AUG (Met). Stops: UAA, UAG, UGA.",
+"tRNA anticodons pair antiparallel with codons. Aminoacyl-tRNA synthetases load the correct amino acid using ATP.",
+"Ribosomes: prokaryotic 70S (30S + 50S); eukaryotic 80S (40S + 60S). Sites: A (aminoacyl), P (peptidyl), E (exit).",
+"Initiation (Shine–Dalgarno in prokaryotes; scanning from the 5' cap in eukaryotes), elongation (peptidyl transferase, an rRNA ribozyme, makes the peptide bond), termination (release factor at a stop codon).",
+"Mutations: silent (same amino acid), missense (different amino acid), nonsense (premature stop), frameshift (insertion/deletion not a multiple of 3).",
+"Post-translational changes: phosphorylation, glycosylation, ubiquitination (→ proteasome). Signal sequences send secreted and membrane proteins into the ER."
+],[
+["The three stop codons?","UAA, UAG, UGA."],
+["Prokaryotic vs eukaryotic ribosome sizes?","70S (30S + 50S) vs 80S (40S + 60S)."],
+["What forms the peptide bond during translation?","Peptidyl transferase activity of rRNA in the large subunit."]]);
+
+L("bc-genereg","BC","Gene regulation",[
+"lac operon (inducible): on when lactose is present AND glucose is low. Allolactose removes the repressor; low glucose → high cAMP → CAP binds and boosts transcription.",
+"trp operon (repressible): high tryptophan binds the repressor, which then blocks the operator and turns the genes off.",
+"Eukaryotic chromatin: heterochromatin is condensed and silent; euchromatin is open and active. Histone acetylation opens chromatin (↑transcription). DNA methylation at CpG islands silences genes.",
+"Transcription factors have a DNA-binding domain (zinc finger, helix-turn-helix) and an activation domain.",
+"After transcription: microRNA and siRNA (RNA interference) block or degrade mRNA; mRNA stability and alternative splicing also control output.",
+"Epigenetic marks can pass to daughter cells without changing the DNA sequence."
+],[
+["When is the lac operon most active?","Lactose present AND glucose absent (repressor off, CAP–cAMP bound)."],
+["Effect of histone acetylation?","Loosens chromatin and increases transcription."],
+["Effect of DNA methylation?","Usually silences genes."]]);
+
+L("bc-biotech","BC","Biotechnology",[
+"PCR cycle: denature (~95°C), anneal primers (~55°C), extend (~72°C) with heat-stable Taq polymerase. Copies grow exponentially.",
+"Gel electrophoresis: DNA is negative, so it runs toward the positive anode; smaller fragments run farther.",
+"Blots (SNoW DRoP): Southern = DNA, Northern = RNA, Western = protein (antibody probe).",
+"Cloning: restriction enzymes cut palindromic sites; ligate the insert into a plasmid with an antibiotic-resistance gene; transform bacteria; select on antibiotic.",
+"A cDNA library is made from mRNA by reverse transcriptase: no introns, only expressed genes. A genomic library includes introns and noncoding DNA.",
+"Also know: ELISA (detects antibodies/antigens), Sanger sequencing (dideoxy chain termination), CRISPR-Cas9 (guide RNA directs a cut), qPCR (quantifies DNA/RNA), knockout and transgenic mice."
+],[
+["Southern, Northern, Western blots detect?","DNA, RNA, protein."],
+["Why use cDNA to express a human gene in bacteria?","cDNA has no introns, and bacteria can't splice."],
+["Which way does DNA run in a gel?","Toward the positive anode; smaller pieces go farther."]]);
+
+L("bc-lab","BC","Protein lab techniques",[
+"Workflow: homogenize → centrifuge (larger/denser parts pellet first) → purify.",
+"SDS-PAGE: SDS denatures proteins and coats them with negative charge, so they separate by mass only. Native PAGE separates by size, shape and charge.",
+"Isoelectric focusing: in a pH gradient, a protein stops where pH = its pI.",
+"Chromatography: size-exclusion (small molecules enter the bead pores and elute LAST; large elute first), ion-exchange (cation-exchange beads are negative and bind positive proteins), affinity (a ligand or antibody grabs the target).",
+"Measuring protein: Bradford assay (Coomassie dye color shift) or UV absorbance at 280 nm (aromatic residues).",
+"Structure: X-ray crystallography (most structures), NMR (small proteins in solution). Sequence: Edman degradation (from the N-terminus) or mass spectrometry."
+],[
+["Which proteins come out first in size-exclusion chromatography?","The largest (they skip the pores)."],
+["What does SDS do in SDS-PAGE?","Denatures proteins and gives uniform negative charge, so separation is by mass."],
+["Where does a protein stop in isoelectric focusing?","At the pH equal to its pI."]]);
+
+// ---------- General Chemistry ----------
+L("gc-atom","GC","Atomic structure and quantum numbers",[
+"Protons (+1, ~1 amu), neutrons (0, ~1 amu), electrons (−1, ~0 amu). Atomic number Z = protons; mass number A = protons + neutrons. Isotopes differ in neutrons.",
+"Quantum numbers: n (shell, energy/size), l (subshell 0 to n−1: s, p, d, f), ml (orientation, −l to +l), ms (spin ±½).",
+"Max electrons per shell = 2n². Orbitals per subshell: s 1, p 3, d 5, f 7.",
+"Aufbau (fill lowest energy first), Hund's rule (fill degenerate orbitals singly with parallel spins first), Pauli exclusion (no two electrons share all 4 quantum numbers).",
+"Exceptions: Cr = [Ar] 4s¹ 3d⁵ and Cu = [Ar] 4s¹ 3d¹⁰ (half-filled and filled d are stable). Transition metals lose 4s electrons before 3d.",
+"Bohr model: E = −Rh/n². Absorbing a photon moves an electron up; emission releases a photon with E = hf. Paramagnetic = unpaired electrons; diamagnetic = all paired."
+],[
+["What does the l quantum number describe?","Subshell shape (0 = s, 1 = p, 2 = d, 3 = f); ranges 0 to n−1."],
+["Electron configuration of Cr?","[Ar] 4s¹ 3d⁵."],
+["Hund's rule?","Electrons fill degenerate orbitals singly, with parallel spins, before pairing."]]);
+
+L("gc-period","GC","Periodic trends",[
+"Atomic radius ↑ down a group and ↑ to the left (more protons pull electrons in as you go right).",
+"Ionization energy, electron affinity and electronegativity ↑ up and to the right, the opposite of radius.",
+"Electronegativity: F > O > N ≈ Cl > Br > I ≈ S ≈ C > H. Fluorine is the highest.",
+"Cations are smaller than their neutral atoms; anions are larger.",
+"Families: alkali metals (group 1, +1, very reactive), alkaline earth metals (group 2, +2), halogens (group 17, −1, very electronegative), noble gases (group 18, inert). Transition metals form colored ions with several possible charges.",
+"Effective nuclear charge (Zeff) increases across a period and explains most of these trends."
+],[
+["How does atomic radius change across a period?","It decreases (Zeff increases)."],
+["Most electronegative element?","Fluorine."],
+["Is Na+ larger or smaller than Na?","Smaller (it lost its 3s shell)."]]);
+
+L("gc-bond","GC","Bonding, molecular geometry and IMFs",[
+"Ionic: electron transfer (ΔEN > ~1.7). Covalent: sharing; polar when ΔEN is about 0.5–1.7. Coordinate covalent: one atom donates both electrons (Lewis base → Lewis acid).",
+"Formal charge = valence electrons − nonbonding electrons − bonds. The best Lewis structure minimizes formal charges and puts negative charge on the more electronegative atom.",
+"VSEPR: 2 domains linear (180°), 3 trigonal planar (120°), 4 tetrahedral (109.5°; NH3 trigonal pyramidal ~107°, H2O bent ~104.5°), 5 trigonal bipyramidal, 6 octahedral.",
+"Hybridization: sp (2 domains), sp² (3), sp³ (4). σ bonds are head-on overlap; π bonds are side-by-side p overlap. A double bond = 1 σ + 1 π.",
+"IMFs, strongest to weakest: ion–dipole > hydrogen bonding (H on N, O, F) > dipole–dipole > London dispersion. Stronger IMFs → higher boiling point, lower vapor pressure.",
+"A polar molecule needs polar bonds AND an asymmetric shape. CO2 has polar bonds but is nonpolar."
+],[
+["Geometry and bond angle of water?","Bent, about 104.5° (4 domains, 2 lone pairs)."],
+["Hybridization of a carbon in a triple bond?","sp."],
+["Order of IMF strength?","Ion–dipole > H-bonding > dipole–dipole > London dispersion."]]);
+
+L("gc-stoich","GC","Stoichiometry and reaction types",[
+"1 mole = 6.02 × 10²³ particles. Moles = mass / molar mass. At STP (0°C, 1 atm), 1 mol of ideal gas = 22.4 L.",
+"Limiting reagent: divide moles of each reactant by its coefficient; the smallest runs out first. Percent yield = actual / theoretical × 100.",
+"Empirical formula = simplest whole-number ratio; molecular formula is a multiple of it. Percent composition = mass of element / molar mass × 100.",
+"Reaction types: combination, decomposition, combustion (fuel + O2 → CO2 + H2O), single and double displacement, neutralization.",
+"Normality = molarity × number of H+ (or OH−) per formula unit. 1 M H2SO4 = 2 N.",
+"Oxidation numbers: free element = 0; O is usually −2 (−1 in peroxides); H is +1 (−1 with metals); they sum to the overall charge."
+],[
+["Volume of 1 mol of ideal gas at STP?","22.4 L."],
+["Normality of 0.5 M H3PO4 (fully titrated)?","1.5 N."],
+["How do you find the limiting reagent?","Divide moles of each reactant by its coefficient; the smallest is limiting."]]);
+
+L("gc-thermo","GC","Thermochemistry",[
+"ΔG = ΔH − TΔS. ΔG < 0 is spontaneous. −ΔH and +ΔS: always spontaneous. +ΔH and −ΔS: never. Mixed signs: depends on temperature.",
+"ΔG° = −RT ln K, so K > 1 ↔ ΔG° < 0. Away from standard conditions: ΔG = ΔG° + RT ln Q.",
+"State functions (path-independent): P, V, T, H, S, G, U. Work and heat are NOT state functions.",
+"Hess's law: add ΔH of the steps. ΔH°rxn = ΣΔHf(products) − ΣΔHf(reactants). From bond enthalpies: ΔH = bonds broken − bonds formed.",
+"Standard state: 25°C (298 K), 1 atm, 1 M. ΔHf of an element in its standard state is 0.",
+"Heat: q = mcΔT without a phase change; q = mL during a phase change (temperature constant). Water: c = 1 cal/g·°C = 4.18 J/g·K.",
+"Spontaneous does not mean fast. Thermodynamics says whether; kinetics says how fast."
+],[
+["When is a reaction with +ΔH and +ΔS spontaneous?","At high temperature, when TΔS > ΔH."],
+["Relationship between ΔG° and K?","ΔG° = −RT ln K."],
+["ΔH from bond enthalpies?","ΔH = Σ bonds broken − Σ bonds formed."]]);
+
+L("gc-kin","GC","Chemical kinetics",[
+"Rate = k[A]^x[B]^y. Orders come from experiments (initial-rate tables), NOT from coefficients, unless the step is elementary.",
+"Reading rate tables: double [A] and the rate doubles → first order; quadruples → second order; no change → zero order.",
+"Units of k: zero order M/s; first order s⁻¹; second order M⁻¹s⁻¹.",
+"Arrhenius: k = A·e^(−Ea/RT). Higher temperature or lower Ea → larger k. Catalysts lower Ea equally for the forward and reverse reactions.",
+"The slowest step is rate-determining. Intermediates are made and then used up; catalysts are used and then regenerated.",
+"First-order half-life is constant: t½ = 0.693 / k (radioactive decay, for example)."
+],[
+["[A] doubles and the rate quadruples. Order in A?","Second order."],
+["Units of k for a first-order reaction?","s⁻¹."],
+["What does a catalyst change?","Lowers Ea in both directions; does not change ΔG or K."]]);
+
+L("gc-eq","GC","Equilibrium and Le Châtelier",[
+"Keq = [products]^coefficients / [reactants]^coefficients. Leave out pure solids and liquids. Only temperature changes K.",
+"Compare Q to K: Q < K → reaction goes forward; Q > K → reverse; Q = K → at equilibrium.",
+"Le Châtelier: add reactant or remove product → shifts right. Increase pressure by shrinking volume → shifts toward fewer moles of gas. Adding an inert gas at constant volume → no shift.",
+"Treat heat as a reactant (endothermic) or product (exothermic). Heating an exothermic reaction shifts it left and lowers K.",
+"K > 1 favors products. K for the reverse reaction = 1/K.",
+"Kinetic vs thermodynamic control: low temperature/short time favors the kinetic product (lower Ea); high temperature/long time favors the more stable thermodynamic product."
+],[
+["The only factor that changes K?","Temperature."],
+["If Q > K, which way does the reaction go?","Reverse, toward reactants."],
+["Exothermic reaction is heated: shift and K?","Shifts left; K decreases."]]);
+
+L("gc-acid","GC","Acids and bases",[
+"Definitions: Arrhenius (H+/OH− in water), Brønsted–Lowry (proton donor/acceptor), Lewis (electron-pair acceptor/donor).",
+"Kw = [H+][OH−] = 10⁻¹⁴ at 25°C. pH + pOH = 14. pH = −log[H+].",
+"Strong acids: HCl, HBr, HI, HNO3, HClO4, H2SO4 (first proton). Strong bases: group 1 hydroxides and Ca, Sr, Ba hydroxides.",
+"Weak acid: Ka = [H+][A−]/[HA]. For a conjugate pair, Ka × Kb = Kw. Stronger acid → weaker conjugate base.",
+"Shortcuts: for a weak acid, [H+] ≈ √(Ka × C). Log trick: −log(n × 10⁻ᵐ) ≈ m − 0.n, so [H+] = 3 × 10⁻⁵ gives pH ≈ 4.5 (actual 4.52).",
+"Amphoteric species (water, HCO3−, amino acids) act as acid or base. Salts: strong acid + weak base → acidic salt (NH4Cl); weak acid + strong base → basic salt (sodium acetate)."
+],[
+["pH of 0.01 M HCl?","2."],
+["Ka × Kb equals?","Kw = 1 × 10⁻¹⁴ at 25°C."],
+["Lewis acid?","An electron-pair acceptor."],
+["Approximate pH when [H+] = 2 × 10⁻⁴ M?","≈ 3.7 (4 − 0.3)."]]);
+
+L("gc-buffer","GC","Titrations and buffers",[
+"Henderson–Hasselbalch: pH = pKa + log([A−]/[HA]). When [A−] = [HA], pH = pKa (the half-equivalence point).",
+"Buffers resist pH change and work best within pKa ± 1. Blood buffer: CO2 + H2O ⇌ H2CO3 ⇌ H+ + HCO3− (pH 7.4).",
+"Equivalence point pH: strong acid + strong base = 7; weak acid + strong base > 7; weak base + strong acid < 7.",
+"Polyprotic acids have one equivalence point per acidic proton.",
+"Choose an indicator whose pKa is near the equivalence pH; it changes color over about pKa ± 1.",
+"At equivalence, equivalents of acid = equivalents of base: N1V1 = N2V2."
+],[
+["pH at the half-equivalence point of a weak acid titration?","pH = pKa."],
+["Equivalence pH for a weak acid titrated with a strong base?","Above 7 (the conjugate base is basic)."],
+["Henderson–Hasselbalch equation?","pH = pKa + log([A−]/[HA])."]]);
+
+L("gc-sol","GC","Solutions and solubility",[
+"Concentration units: molarity (mol/L of solution), molality (mol/kg of solvent), mole fraction, ppm.",
+"Ksp is the solubility product. For AB2 → A²⁺ + 2B⁻: Ksp = [A][B]² = 4s³. If Q > Ksp, a precipitate forms.",
+"Common ion effect: adding an ion that's already in the equilibrium lowers solubility.",
+"Colligative properties depend on the number of particles (van 't Hoff factor i): boiling point elevation ΔTb = iKbm; freezing point depression ΔTf = iKfm; vapor pressure lowering (Raoult: P = X·P°); osmotic pressure Π = iMRT.",
+"Solubility rules: all group 1 and NH4+ salts and all nitrates are soluble. Gas solubility ↑ with pressure (Henry's law) and ↓ with temperature.",
+"Like dissolves like. Dissolving can be endothermic or exothermic; entropy usually increases."
+],[
+["Ksp of PbCl2 in terms of molar solubility s?","Ksp = 4s³."],
+["Effect of adding NaCl on AgCl solubility?","Decreases it (common ion effect)."],
+["Lowest freezing point: 1 m glucose, 1 m NaCl, or 1 m CaCl2?","1 m CaCl2 (i = 3)."]]);
+
+L("gc-electro","GC","Electrochemistry",[
+"OIL RIG: oxidation is loss of electrons, reduction is gain. AN OX, RED CAT: oxidation at the anode, reduction at the cathode, in every type of cell.",
+"Galvanic (voltaic) cell: spontaneous, E°cell > 0, ΔG < 0. Anode is −, cathode is +. Electrons flow anode → cathode.",
+"Electrolytic cell: nonspontaneous, needs outside power, E°cell < 0. Anode is +, cathode is −.",
+"E°cell = E°cathode − E°anode (both as reduction potentials). Don't multiply E° by coefficients.",
+"ΔG° = −nFE°cell, with F ≈ 96,500 C per mole of electrons. Nernst at 25°C: E = E° − (0.0592/n) log Q.",
+"The salt bridge keeps charge balanced. Concentration cells have identical electrodes; E° = 0, but current flows until concentrations equal.",
+"Electroplating: moles of metal = (I × t) / (n × F)."
+],[
+["Which electrode is negative in a galvanic cell?","The anode."],
+["Relationship between ΔG° and E°cell?","ΔG° = −nFE°."],
+["Where does reduction occur?","Always at the cathode."]]);
+
+L("gc-gas","GC","Gases",[
+"Ideal gas law PV = nRT (R = 0.0821 L·atm/mol·K or 8.314 J/mol·K). Always use kelvin.",
+"Boyle: P ∝ 1/V. Charles: V ∝ T. Gay-Lussac: P ∝ T. Avogadro: V ∝ n. Combined: P1V1/T1 = P2V2/T2.",
+"Dalton: total pressure = sum of partial pressures. Partial pressure = mole fraction × total pressure.",
+"Kinetic molecular theory: average kinetic energy ∝ T, so all gases at the same T have the same average KE. Graham's law: rate1/rate2 = √(M2/M1); lighter gases effuse faster.",
+"Real gases deviate at high pressure (molecular volume matters → V higher than ideal) and low temperature (attractions matter → P lower than ideal).",
+"Phase diagrams: triple point (all 3 phases coexist), critical point (beyond it, a supercritical fluid). Water's solid–liquid line slopes left because ice is less dense."
+],[
+["When do real gases deviate most from ideal?","High pressure and low temperature."],
+["Graham's law?","Effusion rate ∝ 1/√(molar mass)."],
+["Partial pressure of a gas?","Mole fraction × total pressure."]]);
+
+// ---------- Psych / Soc ----------
+L("ps-sense","PS","Sensation",[
+"Sensation = detecting stimuli; perception = interpreting them. Transduction turns a stimulus into neural signals.",
+"Absolute threshold: weakest stimulus detected 50% of the time. Difference threshold = just-noticeable difference (JND). Weber's law: the JND is a constant fraction of the original stimulus.",
+"Signal detection theory: hits, misses, false alarms, correct rejections. Response bias (expectations, motivation) shifts detection.",
+"Vision: cornea → pupil → lens → retina. Rods: dim light, periphery, no color. Cones: color, detail, concentrated in the fovea. Nasal retina fibers cross at the optic chiasm. Color, form, motion and depth are processed in parallel.",
+"Hearing: tympanic membrane → ossicles (malleus, incus, stapes) → oval window → cochlea. Hair cells on the basilar membrane: base = high pitch, apex = low pitch (place theory). Vestibular system: semicircular canals (rotation), utricle and saccule (linear acceleration).",
+"Sensory adaptation = less response to a constant stimulus. Smell is the only sense not relayed through the thalamus. Also: taste (5 basic tastes), touch, pain, proprioception (body position), kinesthesia (movement)."
+],[
+["Weber's law?","The JND is a constant proportion of the original stimulus intensity."],
+["Rods vs cones?","Rods: dim light, periphery, no color. Cones: color and sharp detail, in the fovea."],
+["Which part of the cochlea detects high frequencies?","The base (near the oval window)."],
+["Which sense bypasses the thalamus?","Smell (olfaction)."]]);
+
+L("ps-percept","PS","Perception, attention and consciousness",[
+"Bottom-up processing builds from raw sensory input. Top-down processing uses expectations and knowledge.",
+"Gestalt principles: proximity, similarity, continuity, closure, Prägnanz (we see the simplest form).",
+"Depth cues: binocular (retinal disparity, convergence) and monocular (relative size, interposition, linear perspective, texture gradient, shading, motion parallax). Perceptual constancy keeps size, shape and color stable.",
+"Attention: selective attention and the cocktail party effect; inattentional blindness; change blindness. Dividing attention is hard unless a task is automatic.",
+"Sleep: stage 1 (theta waves), stage 2 (sleep spindles, K-complexes), stage 3 (delta, slow-wave; sleepwalking), REM (beta-like 'paradoxical' sleep, dreaming, muscle paralysis). Circadian rhythm: suprachiasmatic nucleus and melatonin.",
+"Drugs: depressants (alcohol, benzodiazepines, barbiturates; ↑GABA), stimulants (cocaine, amphetamines; ↑dopamine and norepinephrine), opioids, hallucinogens. Reward pathway: mesolimbic dopamine (VTA → nucleus accumbens)."
+],[
+["Top-down vs bottom-up processing?","Top-down uses expectations and knowledge; bottom-up builds from raw sensory data."],
+["Which sleep stage has sleep spindles and K-complexes?","Stage 2 (N2)."],
+["Two binocular depth cues?","Retinal disparity and convergence."]]);
+
+L("ps-cog","PS","Cognition, language and intelligence",[
+"Piaget: sensorimotor (0–2, object permanence), preoperational (2–7, egocentrism, no conservation), concrete operational (7–11, conservation, logic about concrete things), formal operational (11+, abstract reasoning).",
+"Problem solving: algorithms (guaranteed) vs heuristics (shortcuts). Availability heuristic: judging by how easily examples come to mind. Representativeness heuristic: judging by a prototype, ignoring base rates.",
+"Biases and barriers: confirmation bias, overconfidence, belief perseverance, framing effects, functional fixedness, mental set.",
+"Intelligence: Spearman's g; Gardner's multiple intelligences; fluid intelligence (reasoning, declines with age) vs crystallized intelligence (knowledge, stable or rising).",
+"Language theories: nativist (Chomsky's language acquisition device), learning/behaviorist (Skinner, reinforcement), interactionist (biology plus social interaction). Linguistic relativity (Whorf): language shapes thought.",
+"Broca's area (frontal lobe): speech production; damage → slow, effortful speech. Wernicke's area (temporal lobe): comprehension; damage → fluent but meaningless speech."
+],[
+["Which Piaget stage brings conservation?","Concrete operational (7–11)."],
+["Availability heuristic?","Judging likelihood by how easily examples come to mind."],
+["Broca's vs Wernicke's aphasia?","Broca's: can't produce fluent speech. Wernicke's: fluent but nonsensical speech, poor comprehension."]]);
+
+L("ps-memory","PS","Memory",[
+"Encoding → storage → retrieval. Sensory memory (iconic < 1 s, echoic ~3–4 s) → short-term (about 7 ± 2 items, ~20–30 s) → long-term.",
+"Working memory (Baddeley): phonological loop, visuospatial sketchpad, episodic buffer, central executive.",
+"Long-term memory: explicit/declarative (episodic = personal events; semantic = facts) vs implicit/nondeclarative (procedural skills, priming).",
+"Better encoding: deep (semantic) processing, chunking, mnemonics, self-reference effect, and the spacing effect. Spaced practice beats massed practice: the science behind this course.",
+"Retrieval: recognition is easier than recall. Serial position effect (primacy and recency). Context-dependent and state-dependent memory.",
+"Forgetting: Ebbinghaus forgetting curve, decay, interference (proactive = old blocks new; retroactive = new blocks old). Memory is reconstructive: misinformation effect, source-monitoring errors.",
+"Biology: the hippocampus forms new explicit memories; long-term potentiation strengthens synapses. Anterograde amnesia = can't form new memories; retrograde = loses old ones. Korsakoff's syndrome comes from thiamine deficiency."
+],[
+["Spacing effect?","Material studied in spaced sessions is retained longer than material crammed in one session."],
+["Proactive vs retroactive interference?","Proactive: old information disrupts new. Retroactive: new information disrupts old."],
+["Episodic vs semantic memory?","Episodic: personal events. Semantic: general facts."]]);
+
+L("ps-learn","PS","Learning and behavior",[
+"Habituation: response ↓ to a repeated stimulus. Sensitization: response ↑. Dishabituation: response returns after a change.",
+"Classical conditioning (Pavlov): a neutral stimulus paired with an unconditioned stimulus (UCS → UCR) becomes a conditioned stimulus (CS → CR). Know acquisition, extinction, spontaneous recovery, generalization, discrimination.",
+"Operant conditioning (Skinner): reinforcement ↑ behavior; punishment ↓ behavior. Positive = add a stimulus; negative = take one away. Negative reinforcement is NOT punishment.",
+"Schedules: fixed ratio (high rate), variable ratio (highest rate, most resistant to extinction; gambling), fixed interval (scalloped pattern), variable interval (slow, steady).",
+"Escape vs avoidance learning. Shaping rewards successive approximations of a behavior.",
+"Observational learning (Bandura's Bobo doll): modeling; mirror neurons. Latent learning (Tolman): learning without reinforcement that shows up later.",
+"Biological limits: instinctive drift; preparedness (taste aversion can be learned in one trial)."
+],[
+["Negative reinforcement?","Removing an unpleasant stimulus to increase a behavior (taking aspirin to remove a headache)."],
+["Which reinforcement schedule is most resistant to extinction?","Variable ratio."],
+["In Pavlov's experiment, what is the bell after conditioning?","The conditioned stimulus."]]);
+
+L("ps-emotion","PS","Emotion and stress",[
+"Emotion has physiological, behavioral and cognitive components. Ekman's universal emotions: happiness, sadness, fear, anger, surprise, disgust.",
+"Theories: James–Lange (arousal → emotion), Cannon–Bard (arousal and emotion at the same time, via the thalamus), Schachter–Singer two-factor (arousal + cognitive label → emotion).",
+"Limbic system: amygdala (fear, aggression), hypothalamus (autonomic and endocrine control), hippocampus (memory). The prefrontal cortex regulates emotion.",
+"Yerkes–Dodson law: performance peaks at moderate arousal; complex tasks need lower arousal.",
+"Stress appraisal: primary (is this a threat?) and secondary (can I cope?). Selye's general adaptation syndrome: alarm → resistance → exhaustion.",
+"Stress physiology: sympathetic fight-or-flight (epinephrine) and the HPA axis (CRH → ACTH → cortisol). Chronic stress harms immunity, the heart, and mood."
+],[
+["Schachter–Singer theory?","Emotion = physiological arousal + a cognitive label for that arousal."],
+["Yerkes–Dodson law?","Performance is best at moderate arousal."],
+["Stages of the general adaptation syndrome?","Alarm, resistance, exhaustion."]]);
+
+L("ps-motiv","PS","Motivation, personality and attitudes",[
+"Motivation theories: instinct, arousal (seek optimal arousal), drive reduction (reduce internal states like hunger), incentive, Maslow's hierarchy (physiological → safety → belonging → esteem → self-actualization), self-determination theory (autonomy, competence, relatedness).",
+"Intrinsic vs extrinsic motivation. Overjustification effect: external rewards can reduce intrinsic motivation.",
+"Personality: psychoanalytic (Freud: id, ego, superego; defense mechanisms like repression, projection, displacement, sublimation, reaction formation), humanistic (Rogers, Maslow), trait (Big Five: OCEAN), behaviorist, social cognitive (Bandura: reciprocal determinism), biological.",
+"Erikson's psychosocial stages run from trust vs mistrust (infancy) through identity vs role confusion (adolescence), intimacy vs isolation, generativity vs stagnation, and integrity vs despair (old age).",
+"Attitudes have affective, behavioral and cognitive (ABC) parts. Cognitive dissonance: discomfort when beliefs and actions conflict, so one changes. Foot-in-the-door and door-in-the-face techniques.",
+"Elaboration likelihood model: central route (strong arguments, high motivation) vs peripheral route (superficial cues like attractiveness)."
+],[
+["The Big Five traits?","Openness, Conscientiousness, Extraversion, Agreeableness, Neuroticism (OCEAN)."],
+["Cognitive dissonance?","Discomfort from conflicting beliefs or behaviors, which pushes a change in one of them."],
+["Sublimation?","Redirecting unacceptable impulses into socially acceptable activities."]]);
+
+L("ps-disorder","PS","Psychological disorders",[
+"Biopsychosocial model: biological, psychological and social factors all contribute. The DSM-5 is the diagnostic manual.",
+"Major depressive disorder: at least 2 weeks of depressed mood or loss of interest plus other symptoms; linked to low serotonin/norepinephrine and high cortisol. Bipolar I: at least one manic episode. Bipolar II: hypomania plus major depression.",
+"Schizophrenia: positive symptoms (hallucinations, delusions, disorganized speech; linked to excess dopamine) and negative symptoms (flat affect, avolition, alogia).",
+"Anxiety disorders: generalized anxiety, panic disorder, specific phobias, social anxiety. OCD (obsessions + compulsions) and PTSD (re-experiencing, avoidance, arousal) have their own DSM-5 categories.",
+"Personality disorder clusters: A, odd (paranoid, schizoid, schizotypal); B, dramatic (antisocial, borderline, histrionic, narcissistic); C, anxious (avoidant, dependent, obsessive-compulsive).",
+"Neurological: Alzheimer's (amyloid plaques, tau tangles, ↓acetylcholine); Parkinson's (↓dopamine from the substantia nigra; tremor, slow movement)."
+],[
+["Bipolar I vs bipolar II?","I: at least one full manic episode. II: hypomania plus major depressive episodes."],
+["Positive symptoms of schizophrenia?","Hallucinations, delusions, disorganized speech or behavior."],
+["Neurotransmitter lost in Parkinson's disease?","Dopamine (substantia nigra)."]]);
+
+L("ps-identity","PS","Self, identity and development",[
+"Self-concept (who you think you are), self-esteem (how you value yourself), self-efficacy (belief you can succeed at a task), locus of control (internal vs external).",
+"Social identity theory: people draw self-worth from the groups they belong to (gender, ethnic, national and other identities).",
+"Kohlberg's moral development: preconventional (punishment and reward), conventional (rules, approval), postconventional (abstract principles).",
+"Vygotsky: the zone of proximal development; learning happens through social interaction and scaffolding.",
+"Mead: the 'I' (spontaneous self) and the 'me' (social self). Cooley's looking-glass self: we see ourselves as we think others see us.",
+"Freud's psychosexual stages: oral, anal, phallic, latency, genital. Fixation shapes adult personality.",
+"Attachment styles (Ainsworth's strange situation): secure, avoidant, ambivalent/resistant, disorganized."
+],[
+["Self-efficacy?","Belief in your ability to succeed at a specific task."],
+["Kohlberg's three levels?","Preconventional, conventional, postconventional."],
+["Looking-glass self?","Self-image formed from how we think others see us (Cooley)."]]);
+
+L("ps-socpsych","PS","Social psychology",[
+"Social facilitation: better performance on simple or well-learned tasks when others are watching, worse on hard tasks. Social loafing: less effort in groups.",
+"Deindividuation: loss of self-awareness in crowds. Bystander effect: the more people present, the less likely anyone helps (diffusion of responsibility).",
+"Group polarization: discussion makes group views more extreme. Groupthink: the desire for harmony overrides critical thinking.",
+"Classic studies: Asch (conformity on line lengths), Milgram (obedience to authority), Zimbardo (prison roles).",
+"Attribution: dispositional (internal) vs situational (external). Fundamental attribution error: overestimating disposition when judging others. Also the actor–observer bias and self-serving bias.",
+"Prejudice (attitude), stereotype (belief), discrimination (behavior). Stereotype threat, self-fulfilling prophecy, just-world hypothesis, in-group bias.",
+"Goffman's dramaturgical approach: impression management, front stage vs back stage."
+],[
+["Fundamental attribution error?","Overattributing others' behavior to their disposition instead of the situation."],
+["Social facilitation?","Better on easy tasks, worse on hard tasks, when others are present."],
+["Prejudice vs stereotype vs discrimination?","Attitude vs belief vs action."]]);
+
+L("ps-socstruct","PS","Social structure and sociological theory",[
+"Functionalism (Durkheim): society's parts work together for stability. Manifest functions are intended; latent functions are unintended.",
+"Conflict theory (Marx): groups compete for scarce resources; focuses on power and inequality.",
+"Symbolic interactionism (Mead, Blumer): meaning comes from everyday interaction and shared symbols.",
+"Social constructionism: things like money and race exist through shared agreement. Rational choice / exchange theory: people weigh costs and benefits. Feminist theory: gender inequality.",
+"Institutions: family, education (hidden curriculum, teacher expectancy), religion, government, economy, medicine (Parsons' sick role).",
+"Culture: material vs symbolic; norms (folkways, mores, taboos), values, beliefs. Culture lag, culture shock, assimilation, multiculturalism, subcultures and countercultures.",
+"Deviance theories: differential association (learned from others), labeling theory, strain theory (Merton)."
+],[
+["Which theory focuses on competition for scarce resources?","Conflict theory."],
+["Manifest vs latent functions?","Manifest: intended consequences. Latent: unintended ones."],
+["Labeling theory?","Deviance comes from being labeled deviant by society."]]);
+
+L("ps-inequal","PS","Demographics and social inequality",[
+"Demographic transition: high birth and death rates → death rate falls → birth rate falls → both low (industrialized). Fertility, mortality, migration (push and pull factors).",
+"Stratification: socioeconomic status (SES); caste (closed) vs class (open) systems; meritocracy. Social mobility: intergenerational vs intragenerational; vertical vs horizontal.",
+"Bourdieu: social capital (networks) and cultural capital (knowledge, skills, education that confer status).",
+"Poverty: absolute (can't meet basic needs) vs relative (poor compared to others in society). Social reproduction passes inequality across generations. Residential segregation and environmental justice.",
+"Health disparities: lower SES → worse health and less access to care. Social determinants of health.",
+"Race and ethnicity are social constructs. Intersectionality: overlapping identities (race, gender, class) shape experience. Weber: class, status and power are separate dimensions.",
+"Urbanization, gentrification, globalization."
+],[
+["Relative vs absolute poverty?","Relative: poor compared to society's standard. Absolute: can't meet basic needs."],
+["Intergenerational mobility?","A change in social status between generations (parents vs children)."],
+["Social capital vs cultural capital?","Social: your network. Cultural: knowledge, skills and education that confer status."]]);
+
+// ---------- Physics ----------
+L("phy-kin","PHY","Units and kinematics",[
+"SI base units: m, kg, s, A, K, mol, cd. Know prefixes from nano (10⁻⁹) to giga (10⁹). 1 eV = 1.6 × 10⁻¹⁹ J.",
+"Vectors (displacement, velocity, acceleration, force) have direction; scalars (distance, speed, mass, energy) don't.",
+"Constant acceleration: v = v0 + at; Δx = v0t + ½at²; v² = v0² + 2aΔx; Δx = ½(v0 + v)t.",
+"Free fall: a = g ≈ 10 m/s² downward. At the top of a vertical throw, v = 0 but a is still g.",
+"Projectiles: horizontal velocity stays constant; vertical motion has a = −g. Time in the air is set by the vertical motion. Maximum range on level ground at 45°.",
+"Handy values: sin 30° = 0.5, cos 30° ≈ 0.87, sin 45° ≈ 0.71, √2 ≈ 1.4, √3 ≈ 1.7."
+],[
+["Velocity and acceleration at the top of a projectile's path?","Vertical velocity is 0 (horizontal unchanged); acceleration is still g downward."],
+["Which kinematics equation has no time term?","v² = v0² + 2aΔx."],
+["Launch angle for maximum range on level ground?","45°."]]);
+
+L("phy-force","PHY","Forces, Newton's laws and torque",[
+"Newton 1: no net force → no change in velocity (inertia). Newton 2: F = ma. Newton 3: equal and opposite forces act on different objects.",
+"Weight = mg. Normal force is perpendicular to the surface. On an incline: component along the slope = mg sin θ; perpendicular = mg cos θ.",
+"Friction: static fs ≤ μsN (prevents motion); kinetic fk = μkN, and μk < μs.",
+"Uniform circular motion: centripetal acceleration a = v²/r toward the center; Fc = mv²/r is supplied by tension, gravity, friction, etc.",
+"Gravity: F = Gm1m2/r². Doubling the distance gives ¼ the force.",
+"Torque τ = rF sin θ. Equilibrium needs ΣF = 0 (translational) and Στ = 0 (rotational)."
+],[
+["Force along a frictionless incline?","mg sin θ."],
+["Centripetal force?","F = mv²/r, pointing toward the center."],
+["Conditions for full equilibrium?","ΣF = 0 and Στ = 0."]]);
+
+L("phy-energy","PHY","Work, energy, power and momentum",[
+"Work W = Fd cos θ (joules). Only the force component along the displacement does work. Centripetal force does no work.",
+"KE = ½mv²; gravitational PE = mgh; spring PE = ½kx², with Hooke's law F = −kx.",
+"Work–energy theorem: Wnet = ΔKE. With only conservative forces (gravity, springs, electrostatic), mechanical energy is conserved. Friction is nonconservative (energy → heat).",
+"Power P = W/t = Fv (watts).",
+"Momentum p = mv. Impulse J = FΔt = Δp. Momentum is conserved in every collision with no external force. Elastic: KE also conserved. Perfectly inelastic: objects stick and the most KE is lost.",
+"Simple machines (ramps, pulleys, levers) reduce the force needed but increase the distance; ideally the work is the same."
+],[
+["Work–energy theorem?","Net work = change in kinetic energy."],
+["What is conserved in an inelastic collision?","Momentum (not kinetic energy)."],
+["Power in terms of force and velocity?","P = Fv."]]);
+
+L("phy-fluid","PHY","Fluids",[
+"Density ρ = m/V; water = 1000 kg/m³ = 1 g/cm³. Specific gravity = ρ / ρwater.",
+"Pressure P = F/A. Hydrostatic pressure: P = P0 + ρgh (gauge pressure = ρgh). Pascal's principle: pressure on an enclosed fluid spreads equally (hydraulic lift: F1/A1 = F2/A2).",
+"Archimedes: buoyant force = ρfluid × Vsubmerged × g = weight of fluid displaced. Fraction submerged = ρobject / ρfluid.",
+"Continuity: A1v1 = A2v2. Narrower pipe → faster flow.",
+"Bernoulli: P + ½ρv² + ρgh = constant. Faster flow → lower pressure (Venturi effect).",
+"Poiseuille: flow Q = πr⁴ΔP / (8ηL). Radius dominates (r⁴): halving the radius cuts flow 16-fold. This applies to blood vessels."
+],[
+["Buoyant force equals?","The weight of the fluid displaced (ρfluid × V × g)."],
+["In a narrow section of pipe: speed and pressure?","Speed ↑, pressure ↓."],
+["A vessel's radius halves. Effect on flow (Poiseuille)?","Flow drops 16-fold."]]);
+
+L("phy-thermo","PHY","Thermodynamics and heat transfer",[
+"Zeroth law: thermal equilibrium defines temperature. K = °C + 273.",
+"First law: ΔU = Q − W, where W is work done BY the system. For a gas, W = PΔV.",
+"Processes: isothermal (ΔU = 0, so Q = W), adiabatic (Q = 0), isobaric (constant P), isochoric (constant V, so W = 0). Work = area under the P–V curve.",
+"Second law: the entropy of an isolated system never decreases; heat flows from hot to cold on its own.",
+"Heat transfer: conduction (direct contact), convection (fluid movement), radiation (electromagnetic waves; needs no medium).",
+"Thermal expansion: ΔL = αLΔT; ΔV = βVΔT. Phase change: q = mL."
+],[
+["First law of thermodynamics?","ΔU = Q − W."],
+["Which process has Q = 0?","Adiabatic."],
+["Work done in an isochoric process?","Zero (no volume change)."]]);
+
+L("phy-estat","PHY","Electrostatics",[
+"Coulomb's law: F = kq1q2/r² (k = 9 × 10⁹ N·m²/C²). Like charges repel.",
+"Electric field E = F/q = kQ/r² (N/C, or V/m). Field lines point away from + and toward −.",
+"Electric potential energy U = kq1q2/r. Electric potential V = kQ/r (a scalar, in volts). In a uniform field, ΔV = Ed.",
+"Work W = qΔV. Positive charges move toward lower potential on their own; negative charges toward higher.",
+"Equipotential lines are perpendicular to field lines; moving along one takes no work.",
+"Dipole: two opposite charges separated by d, dipole moment p = qd. In a uniform field it feels a torque but no net force."
+],[
+["Coulomb's law?","F = kq1q2/r²."],
+["One charge doubles and the distance doubles. New force?","½ of the original (×2 ÷ 4)."],
+["Work to move a charge along an equipotential line?","Zero."]]);
+
+L("phy-circ","PHY","Circuits",[
+"Current I = Q/t (amps). Conventional current flows from + to −. Ohm's law: V = IR.",
+"Resistance R = ρL/A: longer and thinner wires resist more.",
+"Series resistors: Req = R1 + R2 (same current). Parallel: 1/Req = 1/R1 + 1/R2 (same voltage); Req is smaller than the smallest resistor.",
+"Power P = IV = I²R = V²/R.",
+"Kirchhoff: junction rule (current in = current out); loop rule (voltage changes around a loop sum to 0).",
+"Capacitors: C = Q/V; parallel plates C = ε0A/d; energy U = ½CV². In parallel, capacitances add; in series, they combine like parallel resistors. A dielectric raises C by a factor κ.",
+"Ammeters go in series (low resistance); voltmeters go in parallel (high resistance)."
+],[
+["Two 4 Ω resistors in parallel: Req?","2 Ω."],
+["Electric power formulas?","P = IV = I²R = V²/R."],
+["Effect of a dielectric on a capacitor?","Capacitance increases by a factor κ."]]);
+
+L("phy-mag","PHY","Magnetism",[
+"Magnetic field B is measured in tesla (T). Moving charges and currents create magnetic fields.",
+"Force on a moving charge: F = qvB sin θ (zero if v is parallel to B). Direction by the right-hand rule; flip it for negative charges.",
+"Force on a current-carrying wire: F = ILB sin θ.",
+"A charge moving perpendicular to B travels in a circle: qvB = mv²/r, so r = mv/(qB). The magnetic force does no work because it's always perpendicular to velocity.",
+"Field around a long straight wire: B = μ0I/(2πr), circling the wire.",
+"Materials: diamagnetic (all electrons paired, weakly repelled), paramagnetic (unpaired electrons, weakly attracted), ferromagnetic (Fe, Ni, Co; strongly attracted)."
+],[
+["Magnetic force on a charge moving parallel to B?","Zero."],
+["Does the magnetic force do work on a moving charge?","No; it's always perpendicular to velocity."],
+["Radius of a charged particle's circular path in a magnetic field?","r = mv/(qB)."]]);
+
+L("phy-wave","PHY","Waves and sound",[
+"v = fλ; period T = 1/f. Transverse waves (light, strings) vs longitudinal waves (sound).",
+"Superposition: in phase → constructive; 180° out of phase → destructive. Beat frequency = |f1 − f2|.",
+"Standing waves: strings and open pipes λ = 2L/n (all harmonics). Pipe closed at one end: λ = 4L/n, odd harmonics only.",
+"Speed of sound: solids > liquids > gases; about 340 m/s in air. Sound needs a medium.",
+"Intensity I = P/A, falling as 1/r² from a point source. Decibels: β = 10 log(I/I0). Each 10× in intensity adds 10 dB.",
+"Doppler effect: source and observer approaching → higher observed frequency; moving apart → lower.",
+"Ultrasound images by reflected high-frequency sound; Doppler ultrasound measures blood flow."
+],[
+["Intensity increases 100×. Change in dB?","+20 dB."],
+["Harmonics in a pipe closed at one end?","Odd harmonics only; λ = 4L/n."],
+["A sound source moves toward you. Observed frequency?","Higher."]]);
+
+L("phy-optics","PHY","Light and optics",[
+"EM spectrum, long to short wavelength: radio, microwave, infrared, visible (red ~700 nm to violet ~400 nm), UV, X-ray, gamma. c = fλ = 3 × 10⁸ m/s; photon energy E = hf.",
+"Refraction: n = c/v. Snell's law: n1 sin θ1 = n2 sin θ2. Entering a higher n bends light toward the normal. Total internal reflection: going from high n to low n beyond the critical angle (sin θc = n2/n1).",
+"Mirrors and lenses: 1/f = 1/o + 1/i; magnification m = −i/o. For mirrors f = R/2. Lens power P = 1/f (diopters, f in meters).",
+"Signs: converging (concave mirror, convex lens) f > 0; diverging (convex mirror, concave lens) f < 0. Real images are inverted (i > 0); virtual images are upright (i < 0).",
+"Diverging lenses and convex mirrors always make virtual, upright, smaller images. Nearsightedness (myopia) is corrected with a diverging lens; farsightedness with a converging lens.",
+"Wave behavior: diffraction, interference (double slit bright fringes: d sin θ = mλ), polarization. Dispersion: shorter wavelengths (violet) bend more."
+],[
+["Snell's law?","n1 sin θ1 = n2 sin θ2."],
+["Conditions for total internal reflection?","Light goes from higher n to lower n at more than the critical angle."],
+["Lens to correct nearsightedness?","Diverging (concave) lens."],
+["Object 30 cm from a converging lens with f = 10 cm. Image distance?","15 cm (1/10 = 1/30 + 1/i); real and inverted."]]);
+
+L("phy-nuc","PHY","Atomic and nuclear physics",[
+"Photoelectric effect: KEmax = hf − W (work function). Below the threshold frequency no electrons are emitted, however bright the light. Brighter light means more electrons, not faster ones.",
+"Mass defect: the mass lost when a nucleus forms becomes binding energy, E = mc².",
+"Decay: α (helium-4 nucleus: A − 4, Z − 2); β− (neutron → proton + electron: Z + 1); β+ (proton → neutron + positron: Z − 1); electron capture (Z − 1); γ (energy only, no change in A or Z).",
+"Half-life: amount left = (½)^(t / t½). After 3 half-lives, 12.5% remains.",
+"Fission splits heavy nuclei; fusion joins light ones. Both release energy by moving toward iron-56, the most stable nucleus per nucleon.",
+"Fluorescence: a substance absorbs a high-energy (UV) photon and emits lower-energy visible light."
+],[
+["What changes in β− decay?","A neutron becomes a proton: Z + 1, A unchanged."],
+["Above threshold, what does brighter light change in the photoelectric effect?","More electrons are emitted; their max KE stays the same."],
+["Fraction remaining after 4 half-lives?","1/16 (6.25%)."]]);
+
+// ---------- Organic Chemistry ----------
+L("oc-name","OC","Nomenclature and functional groups",[
+"IUPAC: find the longest chain containing the highest-priority group, number it so that group gets the lowest number, and list substituents alphabetically.",
+"Priority, high to low: carboxylic acid > anhydride > ester > amide > aldehyde > ketone > alcohol > amine > alkene/alkyne > alkane.",
+"Suffixes: -oic acid, -oate (ester), -amide, -al, -one, -ol, -amine. Prefixes: oxo- (carbonyl), hydroxy-, amino-.",
+"Common names: formaldehyde (methanal), acetaldehyde (ethanal), acetone (propan-2-one), acetic acid (ethanoic acid), isopropyl, tert-butyl.",
+"Recognize: ether (R–O–R), ester (RCOOR'), amide (RCONR2), imine (C=N), enamine, hemiacetal/acetal, anhydride, nitrile (C≡N).",
+"Degrees of unsaturation = (2C + 2 + N − H − X) / 2 = rings + π bonds."
+],[
+["Highest-priority functional group?","Carboxylic acid."],
+["IUPAC name of acetone?","Propan-2-one (propanone)."],
+["Degrees of unsaturation in C6H6?","4 (one ring + three π bonds)."]]);
+
+L("oc-stereo","OC","Isomerism and stereochemistry",[
+"Constitutional (structural) isomers: same formula, different connections. Stereoisomers: same connections, different 3D arrangement.",
+"A chiral center is a carbon with 4 different groups. Maximum stereoisomers = 2ⁿ (n = chiral centers).",
+"Enantiomers: non-superimposable mirror images (every center flipped); identical physical properties except the direction they rotate plane-polarized light. Diastereomers: not mirror images (some centers flipped); different physical properties.",
+"Meso compounds have chiral centers but an internal mirror plane, so they're achiral and optically inactive. A racemic mixture (50:50 enantiomers) shows no net rotation.",
+"R/S: rank by CIP (higher atomic number first), point the lowest priority away, then 1→2→3 clockwise = R. If the lowest priority faces you, reverse the answer.",
+"E/Z: Z = higher priorities on the same side. (+)/(−) rotation is measured with a polarimeter; it can't be predicted from R/S.",
+"Conformations: in Newman projections, anti is most stable and eclipsed least. On a cyclohexane chair, bulky groups prefer equatorial."
+],[
+["Enantiomers vs diastereomers?","Enantiomers: mirror images, all centers inverted. Diastereomers: not mirror images, some centers inverted."],
+["Meso compound?","Has chiral centers but an internal plane of symmetry; optically inactive."],
+["Where do bulky groups prefer to sit on a cyclohexane chair?","Equatorial."]]);
+
+L("oc-mech","OC","Reaction fundamentals: SN1, SN2, oxidation and reduction",[
+"Nucleophiles are electron-rich (lone pairs, π bonds). Electrophiles are electron-poor (carbonyl carbons, carbocations). Good leaving groups are weak bases: I− > Br− > Cl− > F−; tosylates and water are excellent.",
+"SN2: one step, backside attack, inversion of configuration. Best at methyl > 1° > 2° (not 3°), with a strong nucleophile in a polar aprotic solvent (DMSO, acetone). Rate = k[substrate][Nu].",
+"SN1: two steps through a carbocation, so the product is racemized. Best at 3° > 2°, with a weak nucleophile in a polar protic solvent (water, alcohols). Rate = k[substrate].",
+"Carbocation stability: 3° > 2° > 1° > methyl; resonance (allylic, benzylic) also stabilizes. SN1 can rearrange via hydride or methyl shifts.",
+"Nucleophilicity rises with negative charge, falls with electronegativity, and in protic solvents rises down a group (I− > F−). Bulky bases like tert-butoxide are poor nucleophiles.",
+"Oxidation adds bonds to O: PCC stops primary alcohols at aldehydes; KMnO4, CrO3 and Jones reagent go to carboxylic acids. Reduction: LiAlH4 is strong (reduces acids and esters); NaBH4 is mild (aldehydes and ketones only)."
+],[
+["SN2 stereochemistry?","Inversion of configuration (backside attack)."],
+["Solvent that favors SN1?","Polar protic."],
+["LiAlH4 vs NaBH4?","LiAlH4 reduces esters and acids; NaBH4 only aldehydes and ketones."],
+["What does PCC do to a primary alcohol?","Oxidizes it to an aldehyde and stops there."]]);
+
+L("oc-carbonyl","OC","Alcohols, aldehydes and ketones",[
+"Alcohols hydrogen bond, so they have high boiling points. Phenols are more acidic than alcohols because the phenoxide ion is resonance-stabilized. Mesylates and tosylates turn OH into a good leaving group.",
+"Protecting groups: an aldehyde or ketone plus a diol forms an acetal, which is stable to bases and nucleophiles and removed with acid.",
+"The carbonyl carbon is electrophilic, so nucleophilic addition is the key reaction. Aldehydes are more reactive than ketones (less steric hindrance, less electron donation).",
+"Additions: alcohols give hemiacetals then acetals; primary amines give imines; secondary amines give enamines; HCN gives cyanohydrins.",
+"α-hydrogens are acidic (pKa ~20) because the enolate is resonance-stabilized. Keto–enol tautomerization usually favors the keto form.",
+"Aldol: an enolate attacks another carbonyl → β-hydroxy carbonyl → with heat, dehydrates to an α,β-unsaturated carbonyl. Kinetic enolate: bulky base (LDA), cold. Thermodynamic enolate: more substituted, warmer."
+],[
+["Why are α-hydrogens acidic?","The conjugate base (the enolate) is resonance-stabilized."],
+["Ketone + primary amine gives?","An imine."],
+["Aldol product before dehydration?","A β-hydroxy aldehyde or ketone."]]);
+
+L("oc-acid","OC","Carboxylic acids and derivatives",[
+"Carboxylic acids (pKa ~4–5) are acidic because the carboxylate is resonance-stabilized. Nearby electron-withdrawing groups make them more acidic.",
+"Derivative reactivity, most to least: acid chlorides > anhydrides > esters ≈ carboxylic acids > amides. More reactive derivatives can be turned into less reactive ones.",
+"Nucleophilic acyl substitution: addition, then elimination through a tetrahedral intermediate; the C=O comes back.",
+"Fischer esterification: acid + alcohol (acid catalyst) → ester + water. Saponification: ester + NaOH → carboxylate salt (soap) + alcohol.",
+"Amides are very stable (nitrogen's lone pair is delocalized into the carbonyl), which is why peptide bonds last. β-lactams are strained and reactive (penicillin).",
+"β-keto acids lose CO2 when heated (decarboxylation)."
+],[
+["Most reactive carboxylic acid derivative?","Acid chlorides (acyl halides)."],
+["Saponification?","Base hydrolysis of an ester → carboxylate salt (soap) + alcohol."],
+["Why are amides the least reactive derivative?","Nitrogen's lone pair is delocalized into the carbonyl, stabilizing it."]]);
+
+L("oc-spec","OC","Spectroscopy and separations",[
+"IR: broad O–H ~3300 cm⁻¹ (alcohol); very broad 2500–3300 (carboxylic acid); N–H ~3300 (sharper); C=O sharp ~1700; C≡N or C≡C ~2200. Below 1500 is the fingerprint region.",
+"¹H NMR: number of peaks = distinct H environments; integration = number of H; splitting follows n + 1. Shifts: alkyl 0–2 ppm, next to C=O 2–2.5, next to O 3–4, alkene 4.5–6.5, aromatic 6.5–8, aldehyde 9–10, carboxylic acid 10–12. Electron-withdrawing groups shift peaks downfield (higher ppm).",
+"UV-Vis: conjugated systems absorb; more conjugation → longer wavelength absorbed. Mass spec: m/z and the molecular ion peak; Br gives M and M+2 peaks at 1:1, Cl at 3:1.",
+"Extraction: acids move into an aqueous base layer as salts; bases move into an aqueous acid layer. Like dissolves like.",
+"Distillation: simple (boiling points differ by > 25°C), fractional (closer boiling points), vacuum (high-boiling or heat-sensitive compounds). Recrystallization: dissolve hot, crystallize cold.",
+"Chromatography: on polar silica TLC, less polar compounds travel farther (higher Rf). Column, GC and HPLC follow the same polarity logic."
+],[
+["IR peak near 1700 cm⁻¹?","C=O (carbonyl)."],
+["¹H NMR shift of an aldehyde proton?","About 9–10 ppm."],
+["On silica TLC, which compound travels farther?","The less polar one (higher Rf)."]]);
+
+// ---------- Biology ----------
+L("bio-cell","BIO","Cell biology and organelles",[
+"Cell theory: all living things are made of cells; the cell is the basic unit of life; cells come from existing cells.",
+"Eukaryotic organelles: nucleus (DNA; the nucleolus makes rRNA), mitochondria (own circular DNA, inherited from the mother), rough ER (secreted and membrane proteins), smooth ER (lipids, detox, Ca²⁺ storage), Golgi (modify, sort, package), lysosomes (acidic hydrolases), peroxisomes (H2O2, very-long-chain fatty acids).",
+"Cytoskeleton: microfilaments (actin; movement, cytokinesis), microtubules (tubulin; mitotic spindle, cilia and flagella in a 9+2 pattern, tracks for kinesin and dynein), intermediate filaments (keratin, desmin; structure).",
+"Prokaryotes: no nucleus or membrane-bound organelles, 70S ribosomes, circular DNA, cell wall (peptidoglycan in bacteria).",
+"Tissue types: epithelial (linings; apical and basal sides), connective (bone, blood, cartilage), muscle, nervous.",
+"A signal sequence sends a protein to the ER; proteins without one stay in the cytosol."
+],[
+["Where are secreted proteins made?","On ribosomes of the rough ER."],
+["Which cytoskeletal element forms the mitotic spindle?","Microtubules."],
+["What do peroxisomes do?","Break down H2O2 and very-long-chain fatty acids."]]);
+
+L("bio-divide","BIO","Cell cycle, mitosis and meiosis",[
+"Cell cycle: G1 (growth; restriction point), S (DNA replication), G2 (preparation), M (mitosis). G0 = resting. Checkpoints at G1/S (p53) and G2/M; cyclins and CDKs drive progress.",
+"Mitosis (PMAT): prophase (chromosomes condense, spindle forms), metaphase (chromosomes line up), anaphase (sister chromatids separate), telophase (nuclear envelopes reform). Result: 2 identical diploid cells.",
+"Meiosis I: homologous chromosomes pair (synapsis) and cross over in prophase I, then separate (reductional division). Meiosis II: sister chromatids separate, like mitosis. Result: 4 haploid cells.",
+"Nondisjunction → aneuploidy (trisomy 21, for example).",
+"Sources of genetic variation: crossing over, independent assortment, random fertilization.",
+"Spermatogenesis: 4 sperm per meiosis, continuous from puberty. Oogenesis: 1 egg plus polar bodies; arrested in prophase I until puberty, then in metaphase II until fertilization."
+],[
+["When do homologous chromosomes separate?","Anaphase I of meiosis."],
+["What happens in S phase?","DNA replication."],
+["Where is the secondary oocyte arrested until fertilization?","Metaphase II."]]);
+
+L("bio-gen","BIO","Genetics and Hardy–Weinberg",[
+"Mendel: law of segregation (alleles separate into different gametes) and law of independent assortment (genes on different chromosomes sort independently).",
+"Aa × Aa → 3:1 phenotypes, 1:2:1 genotypes. AaBb × AaBb → 9:3:3:1. Test cross: unknown × homozygous recessive.",
+"Incomplete dominance (blending), codominance (both shown, like AB blood type), penetrance (% with the genotype who show the trait), expressivity (how strongly it shows).",
+"X-linked recessive: mostly males affected; never passed father to son. Mitochondrial: from the mother to all her children.",
+"Linkage: genes close together rarely recombine. Recombination frequency (%) ≈ map distance (centimorgans).",
+"Hardy–Weinberg: p + q = 1 and p² + 2pq + q² = 1. Assumes a large population, random mating, no mutation, no migration, no selection."
+],[
+["Hardy–Weinberg: q² = 0.04. Carrier frequency?","q = 0.2, p = 0.8, so 2pq = 0.32."],
+["The five Hardy–Weinberg assumptions?","Large population, random mating, no mutation, no migration, no natural selection."],
+["Hallmark of X-linked recessive inheritance?","Mostly males affected; no father-to-son transmission."]]);
+
+L("bio-evo","BIO","Evolution",[
+"Natural selection needs variation, heritability, and differential reproduction. Fitness = reproductive success.",
+"Selection types: stabilizing (favors the average), directional (favors one extreme), disruptive (favors both extremes).",
+"Genetic drift: random change, strongest in small populations (bottleneck and founder effects). Gene flow (migration) makes populations more alike.",
+"Speciation: allopatric (geographic separation) or sympatric. Prezygotic barriers (temporal, behavioral, mechanical, gametic, habitat) vs postzygotic barriers (hybrid inviability, sterility, breakdown).",
+"Convergent evolution → analogous structures. Divergent evolution → homologous structures. Parallel evolution.",
+"Inclusive fitness and kin selection explain altruism toward relatives. Punctuated equilibrium vs gradualism."
+],[
+["Founder effect?","Reduced genetic variation when a small group starts a new population."],
+["Selection that favors both extremes?","Disruptive selection."],
+["Is hybrid sterility a prezygotic or postzygotic barrier?","Postzygotic."]]);
+
+L("bio-micro","BIO","Microbiology",[
+"Bacterial shapes: cocci (spheres), bacilli (rods), spirilli (spirals). Gram-positive: thick peptidoglycan (stains purple). Gram-negative: thin peptidoglycan plus an outer membrane with LPS (stains pink).",
+"Bacterial gene exchange: transformation (take up free DNA), conjugation (through a sex pilus; F plasmid), transduction (carried by a bacteriophage). Transposons jump within a genome.",
+"Growth phases: lag, exponential (log), stationary, death. Oxygen use: obligate aerobes, obligate anaerobes, facultative anaerobes, aerotolerant anaerobes.",
+"Viruses: protein capsid around DNA or RNA; obligate intracellular parasites. Lytic cycle (bursts the cell) vs lysogenic cycle (integrates as a prophage). Retroviruses like HIV carry reverse transcriptase.",
+"Positive-sense RNA can be translated directly. Negative-sense RNA needs an RNA-dependent RNA polymerase packaged in the virus.",
+"Prions: misfolded proteins that make normal proteins misfold (into β-sheets). Viroids: small infectious RNAs (in plants). Fungi: eukaryotes with chitin cell walls."
+],[
+["Three ways bacteria exchange DNA?","Transformation, conjugation, transduction."],
+["Gram-negative vs gram-positive walls?","Gram-negative: thin peptidoglycan plus outer membrane (LPS). Gram-positive: thick peptidoglycan."],
+["Enzyme carried by retroviruses?","Reverse transcriptase (RNA → DNA)."]]);
+
+L("bio-embryo","BIO","Embryology and development",[
+"Fertilization (ampulla of the fallopian tube) → zygote → cleavage → morula → blastocyst (inner cell mass + trophoblast) → implantation in the endometrium.",
+"Gastrulation forms 3 germ layers. Ectoderm: nervous system, epidermis, hair, nails, lens. Mesoderm: muscle, bone, heart, blood, kidneys, gonads, connective tissue. Endoderm: gut lining, liver, pancreas, lungs, bladder lining.",
+"Neurulation: the notochord induces ectoderm to form the neural tube (brain and spinal cord). Neural crest cells form the peripheral nervous system, melanocytes and the adrenal medulla.",
+"Potency: totipotent → pluripotent (embryonic stem cells) → multipotent → unipotent. Determination (commitment) comes before differentiation.",
+"Induction (cells influence neighbors) and apoptosis (programmed death, e.g., removing the webbing between fingers).",
+"Fetal circulation bypasses the lungs and liver: foramen ovale (right atrium → left atrium), ductus arteriosus (pulmonary artery → aorta), ductus venosus (bypasses the liver). Fetal hemoglobin has higher O2 affinity than adult hemoglobin."
+],[
+["Germ layer that forms the nervous system?","Ectoderm."],
+["Germ layer that forms the kidneys and heart?","Mesoderm."],
+["What does the foramen ovale do?","Shunts blood from the right atrium to the left atrium, bypassing the fetal lungs."]]);
+
+L("bio-nerve","BIO","Nervous system and action potentials",[
+"Neuron: dendrites → cell body → axon hillock (where signals are summed) → axon → terminals. Myelin (oligodendrocytes in the CNS, Schwann cells in the PNS) allows saltatory conduction between nodes of Ranvier.",
+"Resting potential ≈ −70 mV. At threshold (~−55 mV), voltage-gated Na+ channels open (depolarization). Then Na+ channels inactivate and K+ channels open (repolarization), overshooting into hyperpolarization.",
+"Absolute refractory period: Na+ channels are inactivated, so no new action potential. Relative refractory period: a stronger stimulus is needed. Action potentials are all-or-none; stimulus strength is coded by firing frequency.",
+"Synapse: Ca²⁺ enters the terminal → neurotransmitter is released by exocytosis → binds receptors. EPSPs and IPSPs add up by temporal and spatial summation.",
+"Divisions: CNS vs PNS; somatic (voluntary) vs autonomic. Sympathetic = fight or flight (norepinephrine). Parasympathetic = rest and digest (acetylcholine; vagus nerve).",
+"Reflex arc: sensory (afferent) neuron → interneuron → motor (efferent) neuron. Brain regions: cerebellum (coordination), medulla (breathing, heart rate), hypothalamus (homeostasis), thalamus (sensory relay)."
+],[
+["What causes depolarization?","Voltage-gated Na+ channels open and Na+ rushes in."],
+["What triggers neurotransmitter release?","Ca²⁺ entering the axon terminal through voltage-gated channels."],
+["Myelinating cells in the CNS vs PNS?","Oligodendrocytes (CNS), Schwann cells (PNS)."]]);
+
+L("bio-endo","BIO","Endocrine system",[
+"Peptide hormones: water-soluble, bind surface receptors, act through second messengers (cAMP, IP3/Ca²⁺); fast and short-lived. Steroid hormones: lipid-soluble, bind intracellular receptors, change transcription; slower and longer-lasting.",
+"Hypothalamus → anterior pituitary: TRH → TSH, CRH → ACTH, GnRH → FSH and LH, GHRH → GH; dopamine inhibits prolactin. The posterior pituitary releases ADH and oxytocin, which are made in the hypothalamus.",
+"Anterior pituitary hormones (FLAT PEG): FSH, LH, ACTH, TSH, Prolactin, Endorphins, GH.",
+"Thyroid: T3/T4 (↑metabolic rate) and calcitonin (↓blood Ca²⁺). Parathyroid: PTH (↑blood Ca²⁺, activates vitamin D).",
+"Adrenal cortex: cortisol (glucocorticoid), aldosterone (mineralocorticoid: keeps Na+, excretes K+), androgens. Adrenal medulla: epinephrine and norepinephrine.",
+"Pancreas: insulin from β cells (↓glucose), glucagon from α cells (↑glucose), somatostatin from δ cells. Most control is negative feedback; positive feedback examples: oxytocin in labor and the LH surge."
+],[
+["Where are steroid vs peptide hormone receptors?","Steroid: inside the cell. Peptide: on the cell surface (second messengers)."],
+["Which hormone raises blood calcium?","Parathyroid hormone (PTH)."],
+["Where is ADH made and where is it released?","Made in the hypothalamus; released from the posterior pituitary."]]);
+
+L("bio-cardio","BIO","Cardiovascular system and blood",[
+"Blood path: right atrium → tricuspid valve → right ventricle → pulmonary valve → pulmonary arteries → lungs → pulmonary veins → left atrium → mitral valve → left ventricle → aortic valve → aorta.",
+"Conduction: SA node (pacemaker) → AV node (delay) → bundle of His → Purkinje fibers.",
+"Cardiac output = heart rate × stroke volume. Blood pressure = cardiac output × total peripheral resistance.",
+"Arteries carry blood away from the heart (high pressure); veins return it (low pressure, valves); capillaries exchange. Starling forces: hydrostatic pressure pushes fluid out at the arteriole end; oncotic pressure pulls it back at the venule end.",
+"Blood: plasma, RBCs (no nucleus or mitochondria; carry O2 on hemoglobin), WBCs, platelets. Clotting: thrombin converts fibrinogen → fibrin.",
+"ABO: A and B are codominant; type O is the universal RBC donor, AB the universal recipient. Rh+ is dominant. Most CO2 travels as bicarbonate, made by carbonic anhydrase in RBCs."
+],[
+["Pacemaker of the heart?","The SA node."],
+["Cardiac output formula?","CO = heart rate × stroke volume."],
+["How is most CO2 carried in the blood?","As bicarbonate (HCO3−)."],
+["Valve between the left atrium and left ventricle?","The mitral (bicuspid) valve."]]);
+
+L("bio-resp","BIO","Respiratory system",[
+"Airway: nares → pharynx → larynx → trachea → bronchi → bronchioles → alveoli, where gases exchange by diffusion.",
+"Inhaling is active: the diaphragm and external intercostals contract, chest volume ↑, intrapleural pressure ↓, and air flows in (negative-pressure breathing). Exhaling is usually passive.",
+"Surfactant lowers surface tension in the alveoli so they don't collapse.",
+"The medulla controls breathing, driven mostly by CO2 (sensed as H+). More CO2 → faster breathing.",
+"Bicarbonate buffer: CO2 + H2O ⇌ H2CO3 ⇌ H+ + HCO3−. Hyperventilation → less CO2 → respiratory alkalosis. Hypoventilation → respiratory acidosis.",
+"Lung volumes: tidal volume, vital capacity, residual volume (can't be exhaled), total lung capacity."
+],[
+["Main driver of breathing rate?","Blood CO2 (H+) sensed by chemoreceptors."],
+["Effect of hyperventilation on blood pH?","pH rises (respiratory alkalosis) because CO2 falls."],
+["What does surfactant do?","Lowers alveolar surface tension so alveoli don't collapse."]]);
+
+L("bio-immune","BIO","Immune system",[
+"Innate (nonspecific) defenses: skin, mucus, lysozyme, complement, macrophages, neutrophils, NK cells, dendritic cells, mast cells, inflammation, interferons.",
+"Adaptive (specific) defenses: B cells (humoral, make antibodies, mature in bone marrow) and T cells (cell-mediated, mature in the thymus).",
+"MHC I: on all nucleated cells; shows internal (endogenous) antigens to CD8+ cytotoxic T cells. MHC II: on antigen-presenting cells; shows external (exogenous) antigens to CD4+ helper T cells.",
+"Antibodies: IgG (most common, crosses the placenta), IgA (secretions, breast milk), IgM (first made, pentamer), IgE (allergies, parasites), IgD.",
+"Active immunity: your body makes the antibodies (infection, vaccine). Passive immunity: you receive antibodies (placenta, breast milk, antiserum).",
+"Memory cells make the second response faster and stronger. Autoimmunity = attack on self. Allergies = IgE on mast cells releasing histamine."
+],[
+["MHC I vs MHC II?","MHC I: all nucleated cells, internal antigens, CD8+ T cells. MHC II: antigen-presenting cells, external antigens, CD4+ T cells."],
+["Which antibody crosses the placenta?","IgG."],
+["Where do T cells mature?","The thymus."]]);
+
+L("bio-renal","BIO","Renal system",[
+"Nephron path: glomerulus → Bowman's capsule → proximal convoluted tubule → loop of Henle → distal convoluted tubule → collecting duct.",
+"Three processes: filtration (at the glomerulus, driven by pressure), secretion, and reabsorption. The PCT reabsorbs glucose, amino acids, and most Na+ and water.",
+"Descending loop: permeable to water, not salt. Ascending loop: pumps salt out, impermeable to water. Together they build the medulla's concentration gradient (countercurrent multiplier).",
+"ADH (vasopressin) adds aquaporins to the collecting duct → more water reabsorbed → concentrated urine. Alcohol and caffeine inhibit ADH.",
+"Aldosterone ↑ Na+ reabsorption (and K+ secretion) in the DCT and collecting duct; water follows, raising blood pressure. Low blood pressure triggers the renin–angiotensin–aldosterone system.",
+"The kidneys control pH by secreting H+ and reabsorbing HCO3−. Glucose in the urine means the filtered load exceeded the reabsorption maximum (as in diabetes)."
+],[
+["Which limb of the loop of Henle is permeable to water?","The descending limb."],
+["What does ADH do in the kidney?","Adds aquaporins to the collecting duct so more water is reabsorbed."],
+["What triggers renin release?","Low blood pressure (low renal perfusion)."]]);
+
+L("bio-digest","BIO","Digestive system",[
+"Mouth: salivary amylase starts starch digestion. Stomach: parietal cells secrete HCl and intrinsic factor (needed for B12); chief cells secrete pepsinogen, which becomes pepsin.",
+"Small intestine: the duodenum digests; the jejunum and ileum absorb (villi, microvilli). The ileum absorbs B12 and bile salts.",
+"Exocrine pancreas: bicarbonate, trypsinogen (activated by enteropeptidase), chymotrypsinogen, pancreatic amylase, lipase.",
+"The liver makes bile to emulsify fat; the gallbladder stores it. Fats → micelles → enterocytes → chylomicrons → lacteals (lymph). Sugars and amino acids → capillaries → hepatic portal vein → liver.",
+"Hormones: gastrin (↑HCl), secretin (↑pancreatic bicarbonate), CCK (↑bile release and pancreatic enzymes; satiety).",
+"The large intestine absorbs water and electrolytes; gut bacteria make vitamin K and biotin. Parasympathetic activity ↑ digestion."
+],[
+["Which stomach cells secrete HCl?","Parietal cells."],
+["What does CCK do?","Triggers gallbladder bile release and pancreatic enzyme secretion."],
+["How do absorbed fats enter circulation?","As chylomicrons into lacteals (lymph)."]]);
+
+L("bio-musc","BIO","Musculoskeletal system and skin",[
+"Sarcomere: bounded by Z-lines. The A band (length of myosin) stays constant; the H zone and I band shrink during contraction.",
+"Contraction: action potential → T-tubules → sarcoplasmic reticulum releases Ca²⁺ → Ca²⁺ binds troponin → tropomyosin moves → myosin binds actin → power stroke. ATP is needed for myosin to let go (no ATP → rigor mortis).",
+"Muscle types: skeletal (striated, voluntary, many nuclei), cardiac (striated, involuntary, intercalated discs), smooth (not striated, involuntary).",
+"Fiber types: slow-twitch red fibers (oxidative, rich in myoglobin) vs fast-twitch white fibers (glycolytic).",
+"Bone: osteoblasts build it, osteoclasts break it down. Compact bone (osteons) and spongy bone (red marrow). Cartilage is made by chondrocytes and has no blood supply. Ligaments connect bone to bone; tendons connect muscle to bone.",
+"Skin: epidermis (keratinocytes; stratum basale up to stratum corneum), dermis (sweat glands, receptors), hypodermis (fat). Thermoregulation: sweating, vasodilation or vasoconstriction, shivering."
+],[
+["What does Ca²⁺ bind to start skeletal muscle contraction?","Troponin."],
+["Which sarcomere band stays the same length?","The A band."],
+["Osteoblasts vs osteoclasts?","Osteoblasts build bone; osteoclasts break it down."]]);
+
+L("bio-repro","BIO","Reproductive system",[
+"Male: seminiferous tubules make sperm (Sertoli cells nourish them; stimulated by FSH). Leydig cells make testosterone (stimulated by LH). Sperm path (SEVE(N) UP): seminiferous tubules, epididymis, vas deferens, ejaculatory duct, (nothing), urethra, penis.",
+"Female: ovaries (follicles), fallopian tubes (where fertilization happens), uterus (endometrium).",
+"Menstrual cycle: follicular phase (FSH → follicle growth, estrogen ↑), then the LH surge (from estrogen's positive feedback) triggers ovulation around day 14. Luteal phase: the corpus luteum makes progesterone. Without pregnancy, menstruation follows.",
+"Pregnancy: hCG from the trophoblast keeps the corpus luteum alive during the first trimester; later the placenta makes progesterone and estrogen itself.",
+"Menopause: the ovaries stop responding, so estrogen and progesterone fall and FSH and LH rise.",
+"Sex determination: the SRY gene on the Y chromosome triggers testis development."
+],[
+["What triggers ovulation?","The LH surge."],
+["What maintains the corpus luteum in early pregnancy?","hCG."],
+["What do Leydig cells make?","Testosterone (stimulated by LH)."]]);
+
+const LESSON = Object.fromEntries(LESSONS.map(l=>[l.id,l]));
+
+// ===== 24-week plan (Sun → Sat). Codes: lesson ids or special tasks. =====
+const PHASES = {
+  1:{n:"Learn", d:"Content foundations. Biochem first while you're in the class, then gen chem, P/S, physics and orgo."},
+  2:{n:"Learn + apply", d:"Finish biology, start UWorld, and do a second pass on weak subjects."},
+  3:{n:"Test and fix", d:"An AAMC full-length nearly every Saturday. Deep review on Sundays. UWorld and AAMC packs during the week."},
+  4:{n:"Peak", d:"Fix the last weak spots, then taper so you walk in rested."}
+};
+const WEEKS = [
+ {p:1,t:"Orientation + Biochem I: amino acids, proteins, enzymes",d:[["skl-start","SETUP"],["bc-aa"],["bc-protein"],["bc-enz"],["bc-enzreg"],["skl-cars"],["DIAG"]]},
+ {p:1,t:"Biochem II: metabolism",d:[["RESET"],["bc-carb"],["bc-glyc"],["bc-tca"],["bc-etc"],["bc-lipid"],["bc-integ","bc-memb"]]},
+ {p:1,t:"Biochem III: molecular biology and lab techniques",d:[["RESET"],["bc-dna"],["bc-txn"],["bc-tln"],["bc-genereg"],["bc-biotech"],["bc-lab","skl-math"]]},
+ {p:1,t:"Gen Chem I: atoms, bonds, thermo, kinetics",note:"Thanksgiving on Thursday: flashcards only.",d:[["RESET"],["gc-atom"],["gc-period"],["gc-bond"],["HOL:Thanksgiving"],["gc-stoich"],["gc-thermo","gc-kin"]]},
+ {p:1,t:"Gen Chem II: equilibrium, acids, solutions, electrochem",d:[["RESET"],["gc-eq"],["gc-acid"],["gc-buffer"],["gc-sol"],["gc-electro"],["gc-gas","MIXQ:GC"]]},
+ {p:1,t:"Psych/Soc I (finals week, light load)",note:"I assumed your finals fall in these two weeks. The load is light: one P/S reading lesson per weekday plus flashcards. Protect your grades first. Anything you miss shows up in Catch-up on the Today tab.",d:[["RESET"],["ps-sense"],["ps-percept"],["ps-cog"],["ps-memory"],["ps-learn"],["LIGHT"]]},
+ {p:1,t:"Psych/Soc II (finals week, light load)",note:"Still finals. Flashcards daily, keep it light.",d:[["RESET"],["ps-emotion"],["ps-motiv"],["ps-disorder"],["ps-identity"],["ps-socpsych"],["LIGHT"]]},
+ {p:1,t:"Physics I: mechanics, fluids, thermo (winter break)",note:"Winter break: your biggest study weeks. Christmas Day is flashcards only.",d:[["RESET"],["phy-kin"],["phy-force"],["phy-energy"],["phy-fluid"],["HOL:Christmas"],["phy-thermo","phy-estat"]]},
+ {p:1,t:"Physics II: electricity, waves, optics, nuclear",note:"New Year's Day is flashcards only.",d:[["RESET"],["phy-circ"],["phy-mag"],["phy-wave"],["phy-optics"],["HOL:New Year's Day"],["phy-nuc","MIXQ:PHY"]]},
+ {p:1,t:"Organic chemistry + sociology",d:[["RESET"],["oc-name"],["oc-stereo"],["oc-mech"],["oc-carbonyl"],["oc-acid"],["oc-spec","ps-socstruct"]]},
+ {p:2,t:"Biology I: cells, genetics, evolution, micro",note:"UWorld starts this week. Buy it so access runs through April 17.",d:[["RESET","UWSETUP"],["bio-cell"],["bio-divide"],["bio-gen"],["bio-evo"],["bio-micro"],["bio-embryo","ps-inequal"]]},
+ {p:2,t:"Biology II: organ systems",d:[["RESET"],["bio-nerve"],["bio-endo"],["bio-cardio"],["bio-resp"],["bio-immune"],["bio-renal","bio-digest"]]},
+ {p:2,t:"Biology III + research skills",note:"Buy the AAMC Official Prep bundle (or the parts you can afford) before Saturday. Question packs start now.",d:[["RESET"],["bio-musc"],["bio-repro"],["skl-stats"],["skl-design"],["PASS:weak"],["QP:Biology Question Pack Vol 1"]]},
+ {p:2,t:"Second pass: every subject",d:[["RESET"],["PASS:BC"],["PASS:GC"],["PASS:PHY"],["PASS:OC"],["PASS:PS"],["QP:Chemistry Question Pack"]]},
+ {p:3,t:"Practice ramp-up + first AAMC exam",d:[["RESET","skl-fl"],["QP:Physics Question Pack"],["QP:CARS Question Pack Vol 1"],["PASS:weak"],["QP:Biology Question Pack Vol 2"],["LIGHT"],["FL:AAMC Sample Test (unscored)"]]},
+ {p:3,t:"Full-length #1",d:[["FLREV:Sample Test"],["PRAC"],["PRAC","QP:CARS Question Pack Vol 2"],["PRAC"],["PASS:weak"],["LIGHT"],["FL:AAMC Practice Exam 1"]]},
+ {p:3,t:"Full-length #2",d:[["FLREV:Practice Exam 1"],["PRAC"],["PRAC"],["PASS:weak"],["PRAC"],["LIGHT"],["FL:AAMC Practice Exam 2"]]},
+ {p:3,t:"Full-length #3",d:[["FLREV:Practice Exam 2"],["PRAC"],["PRAC"],["PASS:weak"],["PRAC"],["LIGHT"],["FL:AAMC Practice Exam 3"]]},
+ {p:3,t:"Full-length #4",d:[["FLREV:Practice Exam 3"],["PRAC"],["PRAC"],["PASS:weak"],["PRAC"],["LIGHT"],["FL:AAMC Practice Exam 4"]]},
+ {p:3,t:"Full-length #5",d:[["FLREV:Practice Exam 4"],["PRAC"],["PRAC"],["PASS:weak"],["PRAC"],["LIGHT"],["FL:AAMC Practice Exam 5"]]},
+ {p:3,t:"Section Bank week (no full-length)",note:"A break from full-lengths. The Section Bank is the hardest AAMC material. Expect lower percentages; that's normal.",d:[["FLREV:Practice Exam 5"],["SB:Section Bank Vol 1: Bio/Biochem"],["SB:Section Bank Vol 1: Chem/Phys"],["SB:Section Bank Vol 1: Psych/Soc"],["PASS:weak"],["PRAC"],["SB:Section Bank Vol 1: mixed timed set"]]},
+ {p:3,t:"Full-length #6 (last full-length)",d:[["RESET"],["SB:Section Bank Vol 2: Bio/Biochem"],["SB:Section Bank Vol 2: Chem/Phys"],["PRAC"],["PASS:weak"],["LIGHT"],["FL:AAMC Practice Exam 6"]]},
+ {p:4,t:"Final fixes",d:[["FLREV:Practice Exam 6"],["PASS:weak"],["PRAC"],["PASS:weak"],["PRAC"],["REDO"],["SHEETS"]]},
+ {p:4,t:"Taper and test day",note:"No new material this week. Sleep matters more than one more set of questions.",d:[["RESET"],["HY:Equations: physics and gen chem formulas + 1 timed CARS set"],["HY:Psych/Soc terms blitz + 1 timed CARS set"],["HY:Amino acids, enzymes and metabolism + 3 CARS passages"],["LOGI"],["REST"],["EXAM"]]}
+];
+
+// ===== Dates =====
+const START = new Date(2026,10,1); // Sun Nov 1, 2026
+const NDAYS = 168;                  // through Sat Apr 17, 2027
+const EXAM_IDX = NDAYS-1;
+const DAY = 864e5;
+const pad = n => String(n).padStart(2,"0");
+const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dateOf = i => new Date(2026,10,1+i);
+const idxOfDate = d => Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate()) - START)/DAY);
+const todayIdx = () => idxOfDate(new Date());
+const todayIso = () => isoOf(new Date());
+const addDaysIso = (n) => { const d=new Date(); d.setDate(d.getDate()+n); return isoOf(d); };
+const fmtLong = new Intl.DateTimeFormat("en-US",{weekday:"long",month:"short",day:"numeric"});
+const fmtShort = new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric"});
+const fmtDow = new Intl.DateTimeFormat("en-US",{weekday:"short",month:"short",day:"numeric"});
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+// ===== Task builder =====
+const LESSON_DAY = {};
+WEEKS.forEach((w,wi)=>w.d.forEach((codes,dow)=>codes.forEach(c=>{ if(LESSON[c]) LESSON_DAY[c]=wi*7+dow; })));
+
+function special(code){
+  const k = code.split(":")[0], arg = code.slice(k.length+1);
+  switch(k){
+    case "SETUP": return {t:"Set up your study tools",d:"Bookmark this page on your phone and laptop (sign in to Claude on both and your progress follows you). Optional: install Anki (free on desktop, Android and AnkiWeb) and download a free MCAT deck such as MileDown's (search r/Mcat) for extra volume.",m:30,k:"Setup"};
+    case "DIAG": return {t:"Diagnostic test",d:"Take a free diagnostic cold. Blueprint offers a free half-length; any free full-length works. Don't use your AAMC exams yet. Don't study for it: it's a baseline, not a verdict. Log it in Scores.",m:240,k:"Test"};
+    case "RESET": return {t:"Weekly reset",d:"Rate your confidence on last week's lessons (Course tab), skim your Error Log, use Quiz me on your 2 weakest lessons, then look over this week in the Plan.",m:75,k:"Review"};
+    case "HOL": return {t:`${arg}: flashcards only`,d:"Keep the streak alive, then enjoy the day.",m:0,k:"Rest"};
+    case "LIGHT": return {t:"Light day: catch up or rest",d:"Clear anything in Catch-up on the Today tab. If you're caught up, rest. Full-length tomorrow means early bedtime.",m:0,k:"Rest"};
+    case "MIXQ": return {t:`Mixed quiz: ${SUBJ[arg].n}`,d:`Course tab → filter to ${SUBJ[arg].n} → use Quiz me on the 3 lessons you rated lowest. Every miss goes in the Error Log.`,m:60,k:"Quiz"};
+    case "UWSETUP": return {t:"Start UWorld",d:"Activate UWorld MCAT so access runs through Apr 17. Use timed, subject-specific blocks. Read every explanation, including for questions you got right.",m:20,k:"Setup"};
+    case "PASS":
+      if(arg==="weak") return {t:"Second pass: your 3 weakest lessons",d:"Course tab → sort by confidence. For each red or yellow lesson: reread the notes, watch one video, redo the recall cards, Quiz me, then re-rate it.",m:120,k:"Fix"};
+      return {t:`Second pass: ${SUBJ[arg].n}`,d:`For every ${SUBJ[arg].n} lesson rated red or yellow (or never rated): reread the notes, watch one video, Quiz me, re-rate. Green lessons get a 5-minute skim.`,m:150,k:"Fix",subj:arg};
+    case "QP": return {t:`AAMC ${arg}`,d:"Timed, about 1.5 min per question. Then review every question, log your misses in the Error Log and your score in Scores → Question bank.",m:180,k:"AAMC"};
+    case "SB": return {t:`AAMC ${arg}`,d:"Timed sets. Section Bank is hard, so 60–70% is a good result. Review everything and log misses.",m:150,k:"AAMC"};
+    case "FL": return {t:arg,d:(arg.includes("Sample")?"It reports percent correct instead of scaled scores, so log it as a note in the Error Log review. ":"")+"Start at your real test time, official breaks only (10 / 30 / 10 min), phone in another room. Log section scores in Scores.",m:450,k:"Full-length"};
+    case "FLREV": return {t:`Review: ${arg}`,d:"Every question, right or wrong. Classify each miss (content, misread, reasoning, timing) in the Error Log. Turn content gaps into flashcards.",m:300,k:"Review"};
+    case "PRAC": return {t:"UWorld: 2 timed blocks + full review",d:"Pick your two weakest subjects (Scores → Question bank shows them). Read every explanation; log misses and your % in Scores.",m:180,k:"UWorld"};
+    case "REDO": return {t:"Redo every AAMC question you missed",d:"Full-lengths, Section Bank and question packs: the closest thing to the real test. Can you explain each answer now?",m:180,k:"AAMC"};
+    case "SHEETS": return {t:"Build your one-page review sheets",d:"Equations, amino acids, metabolism map, and the P/S terms you keep missing. Pull from the Course notes and your Error Log.",m:180,k:"Review"};
+    case "HY": return {t:`High-yield review: ${arg}`,d:"Use your one-page sheets and the Course notes. Stop by early evening.",m:150,k:"Review"};
+    case "LOGI": return {t:"Light review + test-day logistics",d:"One hour of your sheets, max. Confirm the test center, route, arrival time and ID. Pack snacks, water, earplugs and layers.",m:60,k:"Prep"};
+    case "REST": return {t:"Rest day: no studying",d:"Do something fun, eat a normal dinner, go to bed early. The work is done.",m:0,k:"Rest"};
+    case "EXAM": return {t:"MCAT test day",d:"Eat breakfast, arrive early, take every break. One passage at a time.",m:0,k:"Exam"};
+  }
+  return {t:code,d:"",m:0,k:"Task"};
+}
+
+function tasksFor(i){
+  if(i<0||i>=NDAYS) return [];
+  const wk = Math.floor(i/7)+1, dow = i%7, w = WEEKS[wk-1], codes = w.d[dow];
+  const out = [];
+  const nLessons = codes.filter(c=>LESSON[c]).length;
+  const finals = wk===6||wk===7;
+  codes.forEach(c=>{
+    if(LESSON[c]){
+      const l = LESSON[c];
+      out.push({id:c,lesson:c,t:l.t,k:SUBJ[l.s].n,subj:l.s,
+        d: finals ? "Finals week: notes + recall cards only. Add the video if you have time." : "Notes → video → recall cards → Quiz me → rate your confidence.",
+        m: finals?45:(nLessons>1?75:90)});
+    } else { const s = special(c); out.push(Object.assign({id:c},s)); }
+  });
+  const isExam = codes.includes("EXAM"), isRest = codes.includes("REST");
+  if(!isExam && !isRest){
+    const hol = codes.some(c=>c.startsWith("HOL"));
+    out.push({id:"cards",t:"Flashcards: clear today's Review deck",d:"Review tab. Non-negotiable, even on light days. Add Anki reviews if you use a deck.",m:hol?20:40,k:"Daily",cards:true});
+  }
+  const busy = codes.some(c=>/^(FL:|FLREV|DIAG|HOL|LIGHT|QP:CARS|REST|EXAM|LOGI|HY)/.test(c));
+  if(!busy && dow!==0){
+    let cars=null;
+    if(finals){ if(dow===1||dow===3||dow===5) cars={t:"CARS: 1 passage",d:"Jack Westin's free daily passage. Untimed. Then explain every answer choice.",m:20}; }
+    else if(wk<=10) cars={t:"CARS: 1 passage",d:"Jack Westin's free daily passage. Untimed for now. Map each paragraph in 5 words, then explain every answer choice.",m:25};
+    else if(wk<=14) cars={t:"CARS: 2 passages, timed",d:"About 10 minutes each (Jack Westin or UWorld CARS). Review every answer, right or wrong.",m:45};
+    else if(wk<=23) cars={t:"CARS: 3 passages, timed",d:"AAMC CARS packs first, then UWorld or Jack Westin. 10 minutes each. Review every answer.",m:60};
+    if(cars) out.push(Object.assign({id:"cars",k:"CARS"},cars));
+  }
+  if(wk>=11 && wk<=14 && dow>=1 && dow<=5){
+    const l = codes.find(c=>LESSON[c]); const ps = codes.find(c=>c.startsWith("PASS:"));
+    let subj = l ? SUBJ[LESSON[l].s].n : (ps && ps!=="PASS:weak" ? SUBJ[ps.slice(5)].n : "your weakest subject");
+    if(l && LESSON[l].s==="SKL") subj = "Psych/Soc (research-heavy)";
+    out.push({id:"uw",t:`UWorld: 1 timed block (~25 Q), ${subj}`,d:"Then read every explanation. Log misses in the Error Log and your % in Scores.",m:75,k:"UWorld"});
+  }
+  return out;
+}
+const ALL_TASKS = Array.from({length:NDAYS},(_,i)=>tasksFor(i));
+
+// ===== State + sync =====
+const DEF = () => ({p:{done:{},conf:{},lessons:{}}, c:{s:{},custom:[]}, l:{fl:[],qb:[],err:[]}});
+let S = DEF();
+function normalize(k,v){ const d=DEF()[k]; const o=Object.assign({},d,v||{}); for(const key in d){ if(o[key]==null) o[key]=d[key]; } return o; }
+const LSK = "road520:";
+function lsGet(k){ try{ const v=localStorage.getItem(LSK+k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function lsSet(k){ try{ localStorage.setItem(LSK+k, JSON.stringify(S[k])); }catch(e){} }
+["p","c","l"].forEach(k=>{ const v=lsGet(k); if(v) S[k]=normalize(k,v); });
+
+let refs = null, syncMode = "connect";
+const W = {p:{},c:{},l:{}};
+const confirmed = {};
+function setSync(m){
+  syncMode = m;
+  const el = document.getElementById("sync");
+  const map = {connect:["wait","Connecting…"],ok:["ok","Synced to your account"],saving:["wait","Saving…"],local:["off","Saved on this device only"],slow:["wait","Can't reach storage yet"],err:["off","Sync stopped: saving on this device"]};
+  const [cls,txt] = map[m]||map.connect;
+  el.className = "pill "+cls; el.innerHTML = `<i></i>${txt}`;
+}
+function save(k){
+  lsSet(k);
+  if(!refs) return;
+  const w = W[k]; w.dirty = true; clearTimeout(w.t);
+  setSync("saving");
+  w.t = setTimeout(()=>flush(k), 700);
+}
+async function flush(k){
+  const w = W[k];
+  if(w.busy || !w.dirty || !refs) return;
+  w.dirty = false; w.busy = true;
+  try{ await refs[k].set(JSON.parse(JSON.stringify(S[k]))); }
+  catch(e){
+    if(e && e.code==="unavailable"){ await new Promise(r=>setTimeout(r,800+Math.random()*800)); try{ await refs[k].set(JSON.parse(JSON.stringify(S[k]))); }catch(e2){ w.busy=false; setSync("err"); refs=null; return; } }
+    else if(e && e.code==="quota_exceeded"){ toast("Storage is full. Delete old Error Log entries to keep syncing."); }
+    else { w.busy=false; setSync("err"); refs=null; return; }
+  }
+  w.busy = false;
+  if(w.dirty) flush(k);
+  else if(!W.p.dirty && !W.c.dirty && !W.l.dirty && !W.p.busy && !W.c.busy && !W.l.busy) setSync("ok");
+}
+let pendingRender = false;
+function softRender(){
+  const a = document.activeElement;
+  if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=="checkbox"){ pendingRender = true; return; }
+  render();
+}
+document.addEventListener("focusout",()=>{ if(pendingRender){ pendingRender=false; setTimeout(render,0); } });
+
+async function initDb(){
+  const cl = window.claude;
+  if(!cl || typeof cl.use!=="function"){ setSync("local"); return; }
+  let db=null, user=null;
+  try{ [db,user] = await Promise.all([cl.use("db"), cl.use("user")]); }catch(e){}
+  if(!db || !user){ setSync("local"); return; }
+  let id=null; try{ id = await user.id(); }catch(e){}
+  if(!id){ setSync("local"); return; }
+  const col = db.collection("data/users/"+id);
+  refs = {p:col.doc("progress"), c:col.doc("cards"), l:col.doc("logs")};
+  const slow = setTimeout(()=>{ if(syncMode==="connect") setSync("slow"); }, 10000);
+  ["p","c","l"].forEach(k=>{
+    refs[k].onSnapshot(snap=>{
+      if(!snap.metadata.fromCache){ confirmed[k]=true; }
+      if(snap.metadata.hasPendingWrites || W[k].busy || W[k].dirty) return;
+      if(!snap.exists){
+        if(!snap.metadata.fromCache){
+          const local = JSON.stringify(S[k]) !== JSON.stringify(DEF()[k]);
+          if(local){ W[k].dirty=true; flush(k); }
+        }
+      } else {
+        const d = normalize(k, snap.data());
+        if(JSON.stringify(d)!==JSON.stringify(S[k])){ S[k]=d; lsSet(k); softRender(); }
+      }
+      if(confirmed.p && confirmed.c && confirmed.l){ clearTimeout(slow); if(syncMode!=="saving") setSync("ok"); }
+    }, err=>{ clearTimeout(slow); setSync("err"); refs=null; });
+  });
+}
+
+// ===== Derived =====
+function isDone(i,t){
+  if(t.lesson) return !!S.p.lessons[t.lesson];
+  return !!S.p.done[isoOf(dateOf(i))+"|"+t.id];
+}
+function setDone(i,t,v){
+  if(t.lesson){
+    if(v){ S.p.lessons[t.lesson] = todayIso(); toast(`Lesson done: ${LESSON[t.lesson].c.length} cards added to your Review deck`); }
+    else delete S.p.lessons[t.lesson];
+  } else {
+    const key = isoOf(dateOf(i))+"|"+t.id;
+    if(v) S.p.done[key]=1; else delete S.p.done[key];
+  }
+  save("p");
+}
+function streak(){
+  let i = todayIdx(); let n=0;
+  const doneOn = j => !!S.p.done[isoOf(dateOf(j))+"|cards"];
+  if(!doneOn(i)) i--;
+  while(i>=0 && doneOn(i)){ n++; i--; }
+  return n;
+}
+function deck(){
+  const m = {};
+  Object.keys(S.p.lessons).forEach(lid=>{ const l=LESSON[lid]; if(!l) return; l.c.forEach((qa,k)=>{ m[lid+"#"+k]={q:qa[0],a:qa[1],src:l.t,s:l.s}; }); });
+  (S.c.custom||[]).forEach(c=>{ m[c.id]={q:c.q,a:c.a,src:"Your card",s:c.s||"SKL",custom:true}; });
+  return m;
+}
+function dueIds(){
+  const t = todayIso(), m = deck();
+  return Object.keys(m).filter(id=>{ const st=S.c.s[id]; return !st || st.d<=t; })
+    .sort((a,b)=>((S.c.s[a]||{d:""}).d).localeCompare((S.c.s[b]||{d:""}).d));
+}
+function catchUp(){
+  const ti = Math.min(todayIdx(), NDAYS); const out=[];
+  for(let i=Math.max(0,ti-14); i<ti; i++){
+    ALL_TASKS[i].forEach(t=>{ if(t.cards||t.m===0) return; if(!isDone(i,t)) out.push({i,t}); });
+  }
+  return out;
+}
+function planProgress(upTo){
+  let n=0,d=0;
+  for(let i=0;i<=Math.min(upTo,NDAYS-1);i++) ALL_TASKS[i].forEach(t=>{ if(t.m===0&&!t.cards) return; n++; if(isDone(i,t)) d++; });
+  return {n,d};
+}
+
+// ===== UI helpers =====
+const view = document.getElementById("view");
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2600); }
+const subjChip = s => `<span class="subj" style="--sc:var(--s-${s})">${esc(SUBJ[s].n)}</span>`;
+const CONF = ["Not rated","Don't know it","Shaky","Solid"];
+const confPill = c => `<span class="conf c${c||0}">${CONF[c||0]}</span>`;
+const mins = m => m>=60 ? `${Math.floor(m/60)}h${m%60?` ${m%60}m`:""}` : `${m}m`;
+
+function taskRow(i,t){
+  const done = isDone(i,t);
+  const acts = [];
+  if(t.lesson) acts.push(`<a class="btn small" href="#lesson-${t.lesson}">Open lesson</a>`);
+  if(t.cards) acts.push(`<a class="btn small" href="#review">Review cards${dueIds().length?` (${dueIds().length})`:""}</a>`);
+  if(t.id==="SETUP"||t.k==="Full-length"||t.id==="DIAG") acts.push(`<a class="btn small" href="#${t.id==="SETUP"?"guide":"scores"}">${t.id==="SETUP"?"How it works":"Log score"}</a>`);
+  return `<div class="task${done?" done":""}">
+    <input type="checkbox" id="t-${i}-${esc(t.id)}" data-act="task" data-i="${i}" data-id="${esc(t.id)}" ${done?"checked":""} aria-label="${esc(t.t)}">
+    <div class="t"><label for="t-${i}-${esc(t.id)}"><span class="kind">${esc(t.k)}</span><b>${esc(t.t)}</b></label><span class="d">${esc(t.d)}</span>${acts.length?`<div class="acts">${acts.join("")}</div>`:""}</div>
+    <span class="m">${t.m?mins(t.m):""}</span></div>`;
+}
+
+// ===== Views =====
+let viewIdx = null;
+function vToday(){
+  const ti = todayIdx();
+  if(viewIdx===null) viewIdx = Math.max(0,Math.min(ti,NDAYS-1));
+  const i = viewIdx, d = dateOf(i), wk = Math.floor(i/7)+1, w = WEEKS[wk-1], ph = PHASES[w.p];
+  const tasks = ALL_TASKS[i];
+  const total = tasks.reduce((a,t)=>a+t.m,0), doneN = tasks.filter(t=>isDone(i,t)).length;
+  const label = i===ti ? "Today" : (ti<0 && i===0 ? "Your plan starts tomorrow" : (i<ti?"Past day":"Coming up"));
+  const due = dueIds().length, lessonsDone = Object.keys(S.p.lessons).filter(k=>LESSON[k]).length;
+  const lastFl = [...S.l.fl].sort((a,b)=>a.date.localeCompare(b.date)).pop();
+  const cu = catchUp();
+  const pp = planProgress(Math.max(ti,0));
+  return `
+  <section class="hero">
+    <div class="hero-l">
+      <span class="eyebrow">${esc(label)} · Week ${wk} · Phase ${w.p}: ${esc(ph.n)}</span>
+      <h1>${esc(fmtLong.format(d))}</h1>
+      <p class="muted">Day ${i+1} of ${NDAYS} · ${esc(w.t)}</p>
+    </div>
+    <div class="row">
+      <button class="btn" data-act="day" data-d="-1" ${i<=0?"disabled":""} aria-label="Previous day">← Prev</button>
+      <button class="btn" data-act="day" data-d="0">Today</button>
+      <button class="btn" data-act="day" data-d="1" ${i>=NDAYS-1?"disabled":""} aria-label="Next day">Next →</button>
+    </div>
+  </section>
+  <section class="tiles">
+    <div class="tile"><span class="v">${streak()}</span><span class="k">day flashcard streak</span></div>
+    <div class="tile"><span class="v">${due}</span><span class="k">cards due now</span></div>
+    <div class="tile"><span class="v">${lessonsDone}<span class="muted" style="font-size:15px">/${LESSONS.length}</span></span><span class="k">lessons completed</span></div>
+    <div class="tile"><span class="v">${lastFl?flTotal(lastFl):"–"}</span><span class="k">${lastFl?esc(lastFl.exam):"latest practice test"}</span></div>
+  </section>
+  <div class="grid2">
+    <section class="card">
+      <div class="card-h"><h2>${i===ti?"Today's plan":"Plan for this day"}</h2><span class="muted small num">${doneN}/${tasks.length} done · ~${mins(total)}</span></div>
+      ${w.note?`<p class="wk-note">${esc(w.note)}</p>`:""}
+      <div class="tasks">${tasks.map(t=>taskRow(i,t)).join("")}</div>
+    </section>
+    <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+      <section class="card">
+        <div class="card-h"><h2>Catch-up</h2><span class="muted small">last 14 days</span></div>
+        ${cu.length? `<p class="muted small">Unchecked tasks from earlier days. Do lessons first; skip old CARS/UWorld if you're short on time.</p><div class="tasks">${cu.slice(0,10).map(x=>`<div class="day"><h4>${esc(fmtDow.format(dateOf(x.i)))}</h4>${taskRow(x.i,x.t)}</div>`).join("")}</div>${cu.length>10?`<p class="muted small">+${cu.length-10} more in the Plan tab.</p>`:""}`
+          : `<p class="empty">${ti<=0?"Nothing yet. Your plan starts Nov 1.":"You're caught up. Nice."}</p>`}
+      </section>
+      <section class="card">
+        <div class="card-h"><h3>Plan progress</h3><span class="num small">${pp.n?Math.round(pp.d/pp.n*100):0}%</span></div>
+        <div class="bar"><span style="width:${pp.n?pp.d/pp.n*100:0}%"></span></div>
+        <p class="muted small">${pp.d} of ${pp.n} tasks scheduled so far are done. ${esc(ph.d)}</p>
+      </section>
+    </div>
+  </div>`;
+}
+
+function vPlan(){
+  const ti = todayIdx(), curWk = Math.max(0,Math.min(Math.floor(ti/7),23));
+  const band = WEEKS.map((w,k)=>`<span title="Week ${k+1}" style="background:${k===curWk?"var(--accent)":w.p===1?"var(--s-BC)":w.p===2?"var(--s-GC)":w.p===3?"var(--s-OC)":"var(--s-BIO)"};opacity:${k===curWk?1:.45}"></span>`).join("");
+  const all = planProgress(NDAYS-1);
+  return `
+  <section class="hero"><div class="hero-l"><span class="eyebrow">24 weeks · Nov 1 → Apr 17</span><h1>Your plan</h1>
+  <p class="muted">${all.d} of ${all.n} tasks done. Weeks are Sunday to Saturday; full-lengths fall on Saturdays.</p></div></section>
+  <section class="card">
+    <div class="phase-band">${band}</div>
+    <div class="row small muted" style="gap:16px">${Object.entries(PHASES).map(([k,p])=>`<span><b style="color:var(--ink)">Phase ${k}: ${esc(p.n)}</b> · ${esc(p.d)}</span>`).join("")}</div>
+  </section>
+  ${WEEKS.map((w,k)=>{
+    let n=0,d=0; for(let i=k*7;i<k*7+7;i++) ALL_TASKS[i].forEach(t=>{ if(t.m===0&&!t.cards) return; n++; if(isDone(i,t)) d++; });
+    return `<details class="week" ${k===curWk?"open":""}>
+      <summary><span class="wk-n">WEEK<b>${k+1}</b></span>
+        <span class="wk-t"><b>${esc(w.t)}</b><span class="ph">${esc(fmtShort.format(dateOf(k*7)))} – ${esc(fmtShort.format(dateOf(k*7+6)))} · Phase ${w.p}: ${esc(PHASES[w.p].n)}</span></span>
+        <span class="wk-prog"><span class="num">${d}/${n}</span><span class="bar"><span style="width:${n?d/n*100:0}%"></span></span></span></summary>
+      <div class="wk-body">${w.note?`<p class="wk-note">${esc(w.note)}</p>`:""}
+      ${[0,1,2,3,4,5,6].map(dw=>{ const i=k*7+dw; return `<div class="day${i===ti?" is-today":""}"><h4>${esc(fmtDow.format(dateOf(i)))}${i===ti?" · today":""}</h4><div class="tasks">${ALL_TASKS[i].map(t=>taskRow(i,t)).join("")}</div></div>`; }).join("")}
+      </div></details>`;
+  }).join("")}`;
+}
+
+let courseFilter = "all", courseSort = "plan";
+function vCourse(){
+  const subs = ["BC","GC","PS","PHY","OC","BIO","SKL"];
+  let ls = LESSONS.filter(l=>courseFilter==="all"||l.s===courseFilter);
+  if(courseSort==="plan") ls = ls.sort((a,b)=>LESSON_DAY[a.id]-LESSON_DAY[b.id]);
+  else ls = ls.sort((a,b)=>((S.p.conf[a.id]||0)-(S.p.conf[b.id]||0)) || (LESSON_DAY[a.id]-LESSON_DAY[b.id]));
+  const mastery = subs.map(s=>{
+    const L2 = LESSONS.filter(l=>l.s===s); const c=[0,0,0,0];
+    L2.forEach(l=>c[S.p.conf[l.id]||0]++);
+    const seg = (n,col)=> n?`<span style="width:${n/L2.length*100}%;background:${col}"></span>`:"";
+    return `<div class="mrow"><span>${subjChip(s)}</span><span class="stack">${seg(c[3],"var(--good)")}${seg(c[2],"var(--warn)")}${seg(c[1],"var(--bad)")}</span><span class="num small muted" style="text-align:right">${c[3]}/${L2.length}</span></div>`;
+  }).join("");
+  return `
+  <section class="hero"><div class="hero-l"><span class="eyebrow">${LESSONS.length} lessons · free resources</span><h1>Course</h1>
+  <p class="muted">Every lesson has high-yield notes, a video, recall cards and a Quiz me button. Rate your confidence after each one; your weakest lessons come back in second-pass days.</p></div></section>
+  <div class="grid2">
+    <section class="card">
+      <div class="chips" role="group" aria-label="Filter by subject">
+        <button class="chip" data-act="cf" data-v="all" aria-pressed="${courseFilter==="all"}">All</button>
+        ${subs.map(s=>`<button class="chip" data-act="cf" data-v="${s}" aria-pressed="${courseFilter===s}">${esc(SUBJ[s].n)}</button>`).join("")}
+      </div>
+      <div class="row small"><span class="muted">Sort:</span>
+        <button class="chip" data-act="cs" data-v="plan" aria-pressed="${courseSort==="plan"}">Plan order</button>
+        <button class="chip" data-act="cs" data-v="conf" aria-pressed="${courseSort==="conf"}">Weakest first</button></div>
+      <div class="lessons">${ls.map(l=>`<a class="lrow" href="#lesson-${l.id}" style="--sc:var(--s-${l.s})"><span class="stripe"></span>
+        <span class="lt"><b>${S.p.lessons[l.id]?"✓ ":""}${esc(l.t)}</b><span class="small muted">${esc(SUBJ[l.s].n)} · Week ${Math.floor(LESSON_DAY[l.id]/7)+1}, ${esc(fmtShort.format(dateOf(LESSON_DAY[l.id])))}</span></span>
+        ${confPill(S.p.conf[l.id])}</a>`).join("")}</div>
+    </section>
+    <section class="card">
+      <h3>Confidence by subject</h3>
+      <div class="mastery">${mastery}</div>
+      <p class="muted small">Green = solid, yellow = shaky, red = don't know it. Aim for all green by mid-February. Rate honestly: it decides what you review.</p>
+    </section>
+  </div>`;
+}
+
+const QZ = {};
+function vLesson(id){
+  const l = LESSON[id]; if(!l) return `<p>Lesson not found. <a href="#course">Back to Course</a></p>`;
+  const di = LESSON_DAY[id], done = !!S.p.lessons[id], conf = S.p.conf[id]||0;
+  const yt = "https://www.youtube.com/results?search_query="+encodeURIComponent("Khan Academy MCAT "+l.t.replace(/[:,]/g," "));
+  const res = [`<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
+  if(SUBJ[l.s].book) res.push(`<li><a href="${SUBJ[l.s].book[1]}" target="_blank" rel="noopener">Read: ${esc(SUBJ[l.s].book[0])}</a> <span class="muted small">(free textbook; use the chapter on this topic)</span></li>`);
+  if(l.s==="PS") res.push(`<li>Read: the free Khan Academy Psych/Soc summary (the "300-page document"; search r/Mcat). <a href="https://openstax.org/details/books/introduction-sociology-3e" target="_blank" rel="noopener">OpenStax Sociology 3e</a> for sociology topics.</li>`);
+  if(id==="skl-cars") res.push(`<li><a href="https://jackwestin.com/" target="_blank" rel="noopener">Jack Westin</a>: a free CARS passage every day.</li>`);
+  const qz = QZ[id]||{st:"idle"};
+  return `
+  <a class="btn ghost" href="#course">← Course</a>
+  <section class="lesson-head">
+    <span class="eyebrow" style="color:var(--s-${l.s})">${esc(SUBJ[l.s].n)} · Week ${Math.floor(di/7)+1} · ${esc(fmtLong.format(dateOf(di)))}</span>
+    <h1>${esc(l.t)}</h1>
+    <div class="row">${confPill(conf)} ${done?`<span class="conf c3">Completed</span>`:""}
+      <button class="btn ${done?"":"primary"}" data-act="lessondone" data-id="${id}">${done?"Mark not complete":"Mark lesson complete (+"+l.c.length+" cards)"}</button></div>
+  </section>
+  <div class="grid2">
+    <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+      <section class="card"><h2>High-yield notes</h2><ul class="notes">${l.n.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>
+      <section class="card" id="quiz"><div class="card-h"><h2>Quiz me</h2><span class="muted small">MCAT-style, written fresh by Claude each time</span></div>
+        ${quizBody(id,qz)}</section>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+      <section class="card"><h3>How to do this lesson</h3><ol class="steps">
+        <li>Read the notes once (10 min).</li><li>Watch a video on anything that didn't click.</li>
+        <li>Close the notes. Answer the recall cards out loud.</li><li>Quiz me. Put misses in the Error Log.</li><li>Rate your confidence, then mark the lesson complete.</li></ol></section>
+      <section class="card"><h3>Watch and read</h3><ul class="notes small">${res.join("")}</ul></section>
+      <section class="card"><h3>Recall check</h3><p class="muted small">Answer in your head first, then tap to check.</p>
+        <div class="recall">${l.c.map(qa=>`<button class="flip" data-act="flip"><span>${esc(qa[0])}</span><span class="a">${esc(qa[1])}</span></button>`).join("")}</div></section>
+      <section class="card"><h3>How well do you know this?</h3>
+        <div class="confbtns">${[1,2,3].map(c=>`<button class="btn c${c}" data-act="conf" data-id="${id}" data-v="${c}" aria-pressed="${conf===c}">${CONF[c]}</button>`).join("")}</div></section>
+    </div>
+  </div>`;
+}
+function quizBody(id,qz){
+  if(sampleAvail===false) return `<p class="empty">Quiz me needs Claude access in this view. Open this page on claude.ai while signed in.</p>`;
+  if(qz.st==="loading") return `<p class="empty">Writing 4 questions for you…</p>`;
+  if(qz.st==="error") return `<p class="empty">${esc(qz.msg||"Couldn't write questions this time.")}</p><button class="btn" data-act="quiz" data-id="${id}">Try again</button>`;
+  if(qz.st!=="ready") return `<p class="muted small">Four questions (2 passage-based, 2 discrete) at real MCAT difficulty. The first time, Claude asks your permission.</p><button class="btn primary" data-act="quiz" data-id="${id}">Quiz me on this lesson</button>`;
+  const score = qz.qs.filter((q,k)=>qz.pick[k]===q.answer).length, answered = Object.keys(qz.pick).length;
+  return qz.qs.map((q,k)=>{
+    const p = qz.pick[k];
+    return `<div class="q"><span class="small muted">Question ${k+1}</span><div class="stem">${esc(q.stem)}</div>
+      ${q.choices.map((c,j)=>`<button class="opt ${p!=null?(j===q.answer?"right":(j===p?"wrong":"")):""}" data-act="pick" data-id="${id}" data-q="${k}" data-j="${j}" ${p!=null?"disabled":""}>${"ABCD"[j]}. ${esc(c)}</button>`).join("")}
+      ${p!=null?`<div class="exp">${p===q.answer?"<b>Correct.</b> ":"<b>Not quite.</b> "}${esc(q.explanation)}</div>${p!==q.answer?`<button class="btn small" data-act="q2err" data-id="${id}" data-q="${k}">Add to Error Log</button>`:""}`:""}
+    </div>`;
+  }).join("") + `<div class="row"><span class="num">${score}/${answered} correct</span><button class="btn" data-act="quiz" data-id="${id}">New questions</button></div>`;
+}
+
+let rv = {q:null, show:false, prefill:null};
+function nextIvl(st,g){
+  st = st||{i:0,e:2.5,r:0};
+  if(g===1) return 0;
+  if(g===2) return Math.max(1,Math.round((st.i||1)*1.2));
+  if(g===3) return st.r===0?1:st.r===1?3:Math.round(st.i*st.e);
+  return st.r===0?3:Math.round(Math.max(st.i,1)*st.e*1.3);
+}
+function vReview(){
+  const m = deck();
+  if(!rv.q) rv.q = dueIds();
+  rv.q = rv.q.filter(id=>m[id]);
+  const id = rv.q[0], c = id && m[id];
+  const total = Object.keys(m).length;
+  const week = Object.keys(m).filter(k=>{ const s=S.c.s[k]; return !s || s.d<=addDaysIso(7); }).length;
+  const pf = rv.prefill||{};
+  return `
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Spaced repetition</span><h1>Review</h1>
+  <p class="muted">${rv.q.length} left in this session · ${total} cards in your deck · ${week} due within 7 days</p></div></section>
+  <div class="grid2">
+    <section class="card">
+    ${c ? `<div class="fc"><span class="small muted">${subjChip(c.s)} · ${esc(c.src)}</span><div class="qq">${esc(c.q)}</div>
+        ${rv.show?`<div class="aa">${esc(c.a)}</div>`:""}</div>
+      ${rv.show?`<div class="grades">${[[1,"Again"],[2,"Hard"],[3,"Good"],[4,"Easy"]].map(([g,n])=>{ const iv=nextIvl(S.c.s[id],g); return `<button class="btn" data-act="grade" data-g="${g}">${n}<small>${iv===0?"now":iv+"d"}</small></button>`; }).join("")}</div>
+        <p class="muted small" style="text-align:center">Keys: 1 Again · 2 Hard · 3 Good · 4 Easy</p>`
+      :`<button class="btn primary" data-act="reveal">Show answer <span class="small" style="opacity:.75">(space)</span></button>`}`
+    : `<div class="fc"><div class="qq">${total?"All caught up for today.":"Your deck is empty for now."}</div>
+       <p class="muted">${total?"Come back tomorrow. Cards return right before you'd forget them.":"Cards unlock when you mark a lesson complete. Start with today's lesson."}</p>
+       <div class="row" style="justify-content:center"><a class="btn" href="#today">Back to Today</a>${total?`<button class="btn" data-act="restudy">Study ahead (next 3 days)</button>`:""}</div></div>`}
+    </section>
+    <section class="card">
+      <h3>Add your own card</h3>
+      <p class="muted small">Turn every Error Log miss into a card. One fact per card.</p>
+      <form class="f" data-form="card" style="grid-template-columns:1fr">
+        <label class="fl" for="cq">Question<textarea class="in" id="cq" name="q" required>${esc(pf.q||"")}</textarea></label>
+        <label class="fl" for="ca">Answer<textarea class="in" id="ca" name="a" required>${esc(pf.a||"")}</textarea></label>
+        <label class="fl" for="cs">Subject<select class="in" id="cs" name="s">${Object.keys(SUBJ).map(s=>`<option value="${s}" ${pf.s===s?"selected":""}>${esc(SUBJ[s].n)}</option>`).join("")}</select></label>
+        <button class="btn primary" type="submit">Add card</button>
+      </form>
+      ${(S.c.custom||[]).length?`<p class="muted small">${S.c.custom.length} custom cards.</p>`:""}
+    </section>
+  </div>`;
+}
+
+const EXAMS = ["Diagnostic","AAMC Sample Test","AAMC Practice Exam 1","AAMC Practice Exam 2","AAMC Practice Exam 3","AAMC Practice Exam 4","AAMC Practice Exam 5","AAMC Practice Exam 6","Other full-length"];
+const flTotal = f => (+f.cp)+(+f.cars)+(+f.bb)+(+f.ps);
+let delArm = null;
+function flChart(list){
+  if(list.length===0) return `<p class="empty">No scores yet. Your diagnostic on Nov 7 is the first data point.</p>`;
+  const W2=640,H=230,pl=40,pr=16,pt=16,pb=34;
+  const tot = list.map(flTotal);
+  const lo = Math.min(495, Math.floor((Math.min(...tot)-3)/5)*5), hi = 528;
+  const x = k => list.length===1 ? (pl+(W2-pl-pr)/2) : pl + k*(W2-pl-pr)/(list.length-1);
+  const y = v => pt + (hi-v)*(H-pt-pb)/(hi-lo);
+  const ticks=[]; for(let v=Math.ceil(lo/5)*5; v<=hi; v+=5) ticks.push(v);
+  const pts = tot.map((v,k)=>`${x(k)},${y(v)}`).join(" ");
+  const area = `${x(0)},${y(lo)} ${pts} ${x(tot.length-1)},${y(lo)}`;
+  return `<div class="chart"><svg viewBox="0 0 ${W2} ${H}" role="img" aria-label="Full-length totals over time">
+    ${ticks.map(v=>`<line x1="${pl}" x2="${W2-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--mono)">${v}</text>`).join("")}
+    <line x1="${pl}" x2="${W2-pr}" y1="${y(520)}" y2="${y(520)}" stroke="var(--hi)" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="${W2-pr}" y="${y(520)-6}" text-anchor="end" font-size="11" font-weight="600" fill="var(--hi)">Goal 520</text>
+    ${tot.length>1?`<polygon points="${area}" fill="var(--accent)" opacity=".10"/>`:""}
+    <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${tot.map((v,k)=>`<circle cx="${x(k)}" cy="${y(v)}" r="${k===tot.length-1?5.5:3.5}" fill="${k===tot.length-1?"var(--accent)":"var(--surface)"}" stroke="var(--accent)" stroke-width="2"/>${k===tot.length-1?`<text x="${x(k)}" y="${y(v)-10}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)" font-family="var(--mono)">${v}</text>`:""}`).join("")}
+    ${list.map((f,k)=>`<text x="${x(k)}" y="${H-12}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${esc(f.exam.replace("AAMC Practice Exam ","PE").replace("AAMC Sample Test","Sample").replace("Diagnostic","Diag").replace("Other full-length","FL"))}</text>`).join("")}
+  </svg></div>`;
+}
+function vScores(){
+  const fl = [...S.l.fl].sort((a,b)=>a.date.localeCompare(b.date));
+  const subs = ["BC","BIO","GC","OC","PHY","PS","CARS"];
+  const sname = s => s==="CARS"?"CARS":SUBJ[s].n;
+  const agg = {}; S.l.qb.forEach(r=>{ agg[r.subj]=agg[r.subj]||{n:0,c:0}; agg[r.subj].n+=+r.n; agg[r.subj].c+=+r.c; });
+  const sec = v => { const n=+v; const col = n>=130?"var(--good)":n>=127?"var(--warn)":"var(--bad)"; return `<td class="n" style="color:${col}">${n}</td>`; };
+  const del = (kind,id) => `<button class="btn ghost small" data-act="del" data-kind="${kind}" data-id="${id}">${delArm===kind+id?"Confirm delete":"Delete"}</button>`;
+  const today = todayIso();
+  return `
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Goal: 520 · 130 per section</span><h1>Scores</h1>
+  <p class="muted">Log every full-length, every question block and every miss. The patterns tell you what to study next.</p></div></section>
+  <section class="card">
+    <div class="card-h"><h2>Full-lengths</h2><span class="muted small">Sections are 118–132</span></div>
+    ${flChart(fl)}
+    <form class="f" data-form="fl">
+      <label class="fl" for="fd">Date<input class="in" type="date" id="fd" name="date" value="${today}" required></label>
+      <label class="fl" for="fe">Exam<select class="in" id="fe" name="exam">${EXAMS.map(e=>`<option>${esc(e)}</option>`).join("")}</select></label>
+      ${[["cp","Chem/Phys"],["cars","CARS"],["bb","Bio/Biochem"],["ps","Psych/Soc"]].map(([k,n])=>`<label class="fl" for="f-${k}">${n}<input class="in num" type="number" min="118" max="132" id="f-${k}" name="${k}" required></label>`).join("")}
+      <button class="btn primary" type="submit">Add score</button>
+    </form>
+    ${fl.length?`<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Exam</th><th class="n">C/P</th><th class="n">CARS</th><th class="n">B/B</th><th class="n">P/S</th><th class="n">Total</th><th></th></tr></thead><tbody>
+      ${fl.slice().reverse().map(f=>`<tr><td>${esc(f.date)}</td><td>${esc(f.exam)}</td>${sec(f.cp)}${sec(f.cars)}${sec(f.bb)}${sec(f.ps)}<td class="n"><b>${flTotal(f)}</b></td><td>${del("fl",f.id)}</td></tr>`).join("")}
+    </tbody></table></div>`:""}
+  </section>
+  <div class="grid2 even">
+    <section class="card">
+      <h2>Question bank</h2>
+      <form class="f" data-form="qb">
+        <label class="fl" for="qd">Date<input class="in" type="date" id="qd" name="date" value="${today}" required></label>
+        <label class="fl" for="qs">Source<select class="in" id="qs" name="src"><option>UWorld</option><option>AAMC Question Pack</option><option>AAMC Section Bank</option><option>Jack Westin</option><option>Quiz me</option><option>Other</option></select></label>
+        <label class="fl" for="qj">Subject<select class="in" id="qj" name="subj">${subs.map(s=>`<option value="${s}">${esc(sname(s))}</option>`).join("")}</select></label>
+        <label class="fl" for="qn">Questions<input class="in num" type="number" min="1" id="qn" name="n" required></label>
+        <label class="fl" for="qc">Correct<input class="in num" type="number" min="0" id="qc" name="c" required></label>
+        <button class="btn primary" type="submit">Log block</button>
+      </form>
+      ${Object.keys(agg).length?`<div class="mastery">${subs.filter(s=>agg[s]).map(s=>{ const p=Math.round(agg[s].c/agg[s].n*100); const col=p>=75?"var(--good)":p>=65?"var(--warn)":"var(--bad)"; return `<div class="mrow"><span class="small">${esc(sname(s))}</span><span class="bar"><span style="width:${p}%;background:${col}"></span></span><span class="num small" style="text-align:right">${p}%</span></div>`; }).join("")}</div>
+      <p class="muted small">Weakest subject: <b>${esc(sname(Object.keys(agg).sort((a,b)=>agg[a].c/agg[a].n-agg[b].c/agg[b].n)[0]))}</b>. UWorld averages around 70% are typical for strong scorers; under 65% means go back to content.</p>
+      <div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Source</th><th>Subject</th><th class="n">Score</th><th></th></tr></thead><tbody>
+      ${S.l.qb.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.src)}</td><td>${esc(sname(r.subj))}</td><td class="n">${r.c}/${r.n}</td><td>${del("qb",r.id)}</td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="empty">Log each UWorld block or AAMC pack here to see your % by subject.</p>`}
+    </section>
+    <section class="card">
+      <h2>Error log</h2>
+      <form class="f" data-form="err">
+        <label class="fl" for="ed">Date<input class="in" type="date" id="ed" name="date" value="${today}" required></label>
+        <label class="fl" for="es">Source<input class="in" id="es" name="src" placeholder="UWorld #, FL2 Q14…"></label>
+        <label class="fl" for="ej">Subject<select class="in" id="ej" name="subj">${subs.map(s=>`<option value="${s}">${esc(sname(s))}</option>`).join("")}</select></label>
+        <label class="fl" for="ew">Why I missed it<select class="in" id="ew" name="why"><option>Content gap</option><option>Misread</option><option>Reasoning</option><option>Timing</option></select></label>
+        <label class="fl" for="et" style="grid-column:1/-1">Topic<input class="in" id="et" name="topic" required placeholder="e.g. Competitive vs mixed inhibition"></label>
+        <label class="fl" for="ex" style="grid-column:1/-1">What I'll remember next time<textarea class="in" id="ex" name="fix" required placeholder="The rule, in one sentence"></textarea></label>
+        <button class="btn primary" type="submit">Add to log</button>
+      </form>
+      ${S.l.err.length?(()=>{ const why={}; S.l.err.forEach(e=>why[e.why]=(why[e.why]||0)+1);
+        return `<p class="small muted">${Object.entries(why).map(([k,v])=>`${esc(k)}: <b class="num" style="color:var(--ink)">${v}</b>`).join(" · ")}</p>
+        <div class="tasks">${S.l.err.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12).map(e=>`<div class="task" style="grid-template-columns:minmax(0,1fr) auto"><div class="t"><b>${esc(e.topic)}</b><span class="d">${esc(e.fix)}</span><span class="small muted">${esc(e.date)} · ${esc(sname(e.subj))} · ${esc(e.why)}${e.src?" · "+esc(e.src):""}</span></div>
+          <div class="row" style="flex-direction:column;align-items:flex-end;gap:2px"><button class="btn small" data-act="err2card" data-id="${e.id}">Make card</button>${del("err",e.id)}</div></div>`).join("")}</div>`; })()
+      :`<p class="empty">Every missed question goes here. This log is how you find your blind spots.</p>`}
+    </section>
+  </div>`;
+}
+
+let sampleAvail = null, chat = [], chatBusy = false;
+function weakContext(){
+  const weak = LESSONS.filter(l=>S.p.conf[l.id]===1).map(l=>l.t).slice(0,8);
+  const shaky = LESSONS.filter(l=>S.p.conf[l.id]===2).map(l=>l.t).slice(0,8);
+  const errs = S.l.err.slice(-6).map(e=>`${e.topic} (${e.why})`);
+  return `Lessons the student rated "don't know it": ${weak.join("; ")||"none yet"}. Rated "shaky": ${shaky.join("; ")||"none yet"}. Recent misses: ${errs.join("; ")||"none yet"}.`;
+}
+function vTutor(){
+  if(sampleAvail===false) return `<section class="hero"><div class="hero-l"><span class="eyebrow">Ask anything</span><h1>Tutor</h1></div></section><p class="empty">The tutor needs Claude access in this view. Open this page on claude.ai while signed in.</p>`;
+  const sugg = ["Explain the Bohr effect like I've never seen it","Quiz me on amino acid pKas, one at a time","I keep mixing up SN1 and SN2. Help me fix that","Give me a mnemonic for the anterior pituitary hormones","Walk me through a CARS passage strategy with a short example","What should I review this week based on my weak spots?"];
+  return `
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Your free private tutor</span><h1>Tutor</h1>
+  <p class="muted">Ask for explanations, mnemonics, or a quiz. It knows which lessons you've marked as weak. The conversation isn't saved.</p></div></section>
+  <section class="card">
+    <div class="chat" id="chat">${chat.length?chat.map(m=>`<div class="msg ${m.role==="user"?"u":"a"}">${esc(m.shown||m.content)}</div>`).join(""):`<div class="chips">${sugg.map(s=>`<button class="chip" data-act="ask" data-v="${esc(s)}">${esc(s)}</button>`).join("")}</div>`}</div>
+    <form data-form="chat" class="row" style="align-items:flex-end">
+      <label class="fl" for="ci" style="flex:1;min-width:200px">Your question<textarea class="in" id="ci" name="q" rows="2" placeholder="Ask about any MCAT topic…" ${chatBusy?"disabled":""}></textarea></label>
+      <button class="btn primary" type="submit" ${chatBusy?"disabled":""}>${chatBusy?"Thinking…":"Send"}</button>
+      ${chat.length?`<button class="btn" type="button" data-act="clearchat">New chat</button>`:""}
+    </form>
+  </section>`;
+}
+
+function vGuide(){
+  return `
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Read this first</span><h1>How this course works</h1>
+  <p class="muted">A free prep course built around how memory actually works, for someone who has always crammed.</p></div></section>
+  <div class="grid2 even guide">
+    <section class="card"><h2>Do these this week</h2><ul>
+      <li><b>Register for April 17 now.</b> It's a real AAMC test date, and spring seats go fast. <a href="https://students-residents.aamc.org/applying-medical-school/article/mcat-testing-calendar-score-release-dates/" target="_blank" rel="noopener">AAMC test calendar</a></li>
+      <li><b>Check the AAMC Fee Assistance Program.</b> If you qualify, it cuts the registration fee and gives you the AAMC Official Prep materials for free.</li>
+      <li><b>Open this page on your phone and laptop</b> while signed in to Claude. Your checkmarks, cards and scores sync to your account (see the pill at the top).</li>
+      <li><b>Do the Nov 1 lesson</b>, then the diagnostic on Saturday Nov 7.</li></ul></section>
+    <section class="card"><h2>The daily rhythm</h2><ul>
+      <li><b>Every day:</b> flashcards (30–45 min). This is what replaces cramming.</li>
+      <li><b>School weeks:</b> about 2.5–3.5 h: one lesson, flashcards, one CARS passage.</li>
+      <li><b>Finals (Dec 6–19, adjust if yours differ):</b> about 1–1.5 h, light P/S reading.</li>
+      <li><b>Winter break:</b> 4–6 h days. This is where you catch up fast.</li>
+      <li><b>From Jan 10:</b> add a UWorld block on weekdays.</li>
+      <li><b>From Feb 13:</b> AAMC full-length most Saturdays, full review Sundays.</li></ul></section>
+    <section class="card"><h2>What to buy, and when</h2><ul>
+      <li><b>Free now:</b> Khan Academy MCAT videos (YouTube), OpenStax textbooks, Jack Westin's daily CARS passage, r/Mcat, Anki decks. Plus everything on this page.</li>
+      <li><b>AAMC Official Prep</b> (buy by mid-January): the Sample Test and Practice Exam 1 are free; Practice Exams 2–6, the question packs (Bio ×2, Chem, Phys, CARS ×2) and Section Bank Vols 1–2 cost money. These are the most important things you'll buy.</li>
+      <li><b>UWorld</b>: activate around Jan 10 for access through Apr 17 (about 14 weeks).</li>
+      <li>If money is tight, rank them: AAMC full-lengths, then Section Bank, then UWorld, then question packs.</li></ul></section>
+    <section class="card"><h2>Rules for a recovering crammer</h2><ul>
+      <li><b>Never skip flashcards.</b> Ten minutes on a bad day still beats zero.</li>
+      <li><b>Test before you feel ready.</b> Retrieval is the studying; rereading is not.</li>
+      <li><b>Rate confidence honestly.</b> Red and yellow lessons come back in second-pass days.</li>
+      <li><b>Every miss goes in the Error Log</b> with why you missed it. Then make it a card.</li>
+      <li><b>Fall behind? Don't restart.</b> Use Catch-up. Lessons first; old CARS and UWorld blocks can be skipped.</li></ul></section>
+    <section class="card"><h2>What a path to 520 looks like</h2>
+      <p>Rough checkpoints, not promises: a diagnostic in the 490s–500s is normal before content. With content done and honest review, people often reach the low 510s on the first AAMC exams in February and climb into the high 510s–520s by Practice Exams 4–6.</p>
+      <p>The biggest gains come from reviewing full-lengths deeply, not from taking more of them. If you're under 510 by early March, tell the Tutor your section scores and ask it to help you re-plan.</p></section>
+    <section class="card"><h2>Backup</h2>
+      <p class="muted small">Progress syncs to your Claude account. If the top pill says "this device only", copy a backup code now and then and paste it on your other device.</p>
+      <div class="row"><button class="btn" data-act="backup">Copy backup code</button></div>
+      <form data-form="restore" class="f" style="grid-template-columns:1fr"><label class="fl" for="rb">Restore from backup code<textarea class="in" id="rb" name="code" placeholder="Paste the code here"></textarea></label><button class="btn" type="submit">Restore</button></form></section>
+  </div>`;
+}
+
+// ===== Router =====
+function route(){ const h=(location.hash||"#today").slice(1); return h||"today"; }
+function render(){
+  const r = route();
+  const tab = r.startsWith("lesson-") ? "course" : r;
+  document.querySelectorAll("#tabs a").forEach(a=>{ if(a.getAttribute("href")==="#"+tab) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  const due = dueIds().length, b = document.getElementById("dueBadge");
+  b.hidden = !due; b.textContent = due;
+  document.getElementById("daysLeft").textContent = Math.max(0, EXAM_IDX - todayIdx());
+  const html = r.startsWith("lesson-") ? vLesson(r.slice(7))
+    : r==="plan"?vPlan(): r==="course"?vCourse(): r==="review"?vReview(): r==="scores"?vScores(): r==="tutor"?vTutor(): r==="guide"?vGuide(): vToday();
+  view.innerHTML = html;
+  const ch = document.getElementById("chat"); if(ch) ch.scrollTop = ch.scrollHeight;
+}
+let lastRoute = route();
+window.addEventListener("hashchange",()=>{
+  const r = route();
+  if(r==="review" && lastRoute!=="review"){ rv.q=null; rv.show=false; }
+  if(r!==lastRoute) window.scrollTo(0,0);
+  lastRoute = r; render();
+});
+
+// ===== Actions =====
+view.addEventListener("change",e=>{
+  const el = e.target;
+  if(el.dataset.act==="task"){
+    const i=+el.dataset.i, t=ALL_TASKS[i].find(x=>x.id===el.dataset.id);
+    if(t){ setDone(i,t,el.checked); render(); }
+  }
+});
+view.addEventListener("click",async e=>{
+  const el = e.target.closest("[data-act]"); if(!el || el.dataset.act==="task") return;
+  const a = el.dataset.act;
+  if(a==="day"){ const d=+el.dataset.d; viewIdx = d===0?Math.max(0,Math.min(todayIdx(),NDAYS-1)):Math.max(0,Math.min(NDAYS-1,viewIdx+d)); render(); }
+  else if(a==="cf"){ courseFilter=el.dataset.v; render(); }
+  else if(a==="cs"){ courseSort=el.dataset.v; render(); }
+  else if(a==="flip"){ el.classList.toggle("open"); }
+  else if(a==="conf"){ S.p.conf[el.dataset.id]=+el.dataset.v; save("p"); render(); }
+  else if(a==="lessondone"){ const id=el.dataset.id; if(S.p.lessons[id]) delete S.p.lessons[id]; else { S.p.lessons[id]=todayIso(); toast(`${LESSON[id].c.length} cards added to your Review deck`); } save("p"); render(); }
+  else if(a==="reveal"){ rv.show=true; render(); }
+  else if(a==="grade"){ grade(+el.dataset.g); }
+  else if(a==="restudy"){ const lim=addDaysIso(3), m=deck(); rv.q=Object.keys(m).filter(k=>S.c.s[k]&&S.c.s[k].d<=lim); rv.show=false; render(); }
+  else if(a==="quiz"){ runQuiz(el.dataset.id); }
+  else if(a==="pick"){ const q=QZ[el.dataset.id]; q.pick[+el.dataset.q]=+el.dataset.j; const qq=q.qs[+el.dataset.q];
+    S.l.qb.push({id:uid(),date:todayIso(),src:"Quiz me",subj:LESSON[el.dataset.id].s==="SKL"?"PS":LESSON[el.dataset.id].s,n:1,c:(+el.dataset.j===qq.answer)?1:0}); compactQuiz(); save("l"); render(); }
+  else if(a==="q2err"){ const l=LESSON[el.dataset.id], q=QZ[el.dataset.id].qs[+el.dataset.q];
+    S.l.err.push({id:uid(),date:todayIso(),src:"Quiz me",subj:l.s==="SKL"?"PS":l.s,why:"Content gap",topic:l.t,fix:q.explanation.slice(0,400)}); save("l"); el.disabled=true; el.textContent="Added"; toast("Added to your Error Log"); }
+  else if(a==="del"){ const key=el.dataset.kind+el.dataset.id; if(delArm!==key){ delArm=key; render(); return; } S.l[el.dataset.kind]=S.l[el.dataset.kind].filter(x=>x.id!==el.dataset.id); delArm=null; save("l"); render(); }
+  else if(a==="err2card"){ const er=S.l.err.find(x=>x.id===el.dataset.id); rv.prefill={q:er.topic+": what's the key point?",a:er.fix,s:er.subj==="CARS"?"SKL":er.subj}; location.hash="#review"; }
+  else if(a==="ask"){ sendChat(el.dataset.v); }
+  else if(a==="clearchat"){ chat=[]; render(); }
+  else if(a==="backup"){ try{ await navigator.clipboard.writeText(btoa(unescape(encodeURIComponent(JSON.stringify(S))))); toast("Backup code copied"); }catch(err){ toast("Couldn't copy. Your browser blocked the clipboard."); } }
+});
+function compactQuiz(){
+  // keep Quiz me logs from growing forever: merge per day+subject
+  const m={}, rest=[];
+  S.l.qb.forEach(r=>{ if(r.src!=="Quiz me"){ rest.push(r); return; } const k=r.date+r.subj; if(!m[k]) m[k]={id:r.id,date:r.date,src:"Quiz me",subj:r.subj,n:0,c:0}; m[k].n+=+r.n; m[k].c+=+r.c; });
+  S.l.qb = rest.concat(Object.values(m));
+}
+view.addEventListener("submit",e=>{
+  e.preventDefault();
+  const f = e.target, fd = Object.fromEntries(new FormData(f).entries()), kind = f.dataset.form;
+  if(kind==="fl"){ S.l.fl.push({id:uid(),date:fd.date,exam:fd.exam,cp:+fd.cp,cars:+fd.cars,bb:+fd.bb,ps:+fd.ps}); save("l"); toast("Score saved"); render(); }
+  else if(kind==="qb"){ if(+fd.c>+fd.n){ toast("Correct can't be more than questions"); return; } S.l.qb.push({id:uid(),date:fd.date,src:fd.src,subj:fd.subj,n:+fd.n,c:+fd.c}); save("l"); toast("Block logged"); render(); }
+  else if(kind==="err"){ S.l.err.push({id:uid(),date:fd.date,src:fd.src,subj:fd.subj,why:fd.why,topic:fd.topic,fix:fd.fix}); if(S.l.err.length>600) S.l.err=S.l.err.slice(-600); save("l"); toast("Added to your Error Log"); render(); }
+  else if(kind==="card"){ S.c.custom=S.c.custom||[]; S.c.custom.push({id:"u"+uid(),q:fd.q,a:fd.a,s:fd.s}); rv.prefill=null; save("c"); rv.q=null; toast("Card added; it's due today"); render(); }
+  else if(kind==="chat"){ if(fd.q && fd.q.trim()) sendChat(fd.q.trim()); }
+  else if(kind==="restore"){ try{ const v=JSON.parse(decodeURIComponent(escape(atob(fd.code.trim())))); ["p","c","l"].forEach(k=>{ if(v[k]){ S[k]=normalize(k,v[k]); save(k); } }); toast("Progress restored"); render(); }catch(err){ toast("That code didn't work. Copy the whole code and try again."); } }
+});
+document.addEventListener("keydown",e=>{
+  if(route()!=="review") return;
+  if(/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(document.activeElement.tagName) && e.key===" ") return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  if(e.key===" " && !rv.show && rv.q && rv.q.length){ e.preventDefault(); rv.show=true; render(); }
+  else if(rv.show && ["1","2","3","4"].includes(e.key)) grade(+e.key);
+});
+function grade(g){
+  const id = rv.q && rv.q[0]; if(!id) return;
+  const st = Object.assign({i:0,e:2.5,r:0}, S.c.s[id]||{});
+  const iv = nextIvl(S.c.s[id],g);
+  if(g===1){ st.r=0; st.i=0; st.e=Math.max(1.3,st.e-0.2); }
+  else { st.i=iv; st.r=(st.r||0)+1; if(g===2) st.e=Math.max(1.3,st.e-0.15); if(g===4) st.e=st.e+0.15; }
+  st.d = addDaysIso(iv);
+  S.c.s[id] = st;
+  rv.q.shift(); if(g===1) rv.q.push(id);
+  rv.show = false;
+  // mark today's flashcard task done when the session is cleared
+  const ti = todayIdx();
+  if(rv.q.length===0 && ti>=0 && ti<NDAYS){ S.p.done[todayIso()+"|cards"]=1; save("p"); toast("Deck cleared. Today's flashcards are checked off."); }
+  save("c"); render();
+}
+
+// ===== Claude: quiz + tutor =====
+async function getSample(){
+  const cl = window.claude; if(!cl || typeof cl.use!=="function") return null;
+  try{ return await cl.use("sample"); }catch(e){ return null; }
+}
+function parseJSON(t){ if(!t) return null; const s=t.indexOf("{"), e=t.lastIndexOf("}"); if(s<0||e<0) return null; try{ return JSON.parse(t.slice(s,e+1)); }catch(err){ return null; } }
+async function runQuiz(id){
+  const l = LESSON[id]; QZ[id]={st:"loading"}; render();
+  const s = await getSample();
+  if(!s){ sampleAvail=false; QZ[id]={st:"idle"}; render(); return; }
+  const prompt = `You write MCAT practice questions that match AAMC style and difficulty for a student aiming for a 520.
+Topic: ${l.t} (${SUBJ[l.s].n}).
+Key facts the student just studied:
+- ${l.n.join("\n- ")}
+
+Write exactly 4 multiple-choice questions:
+- Questions 1 and 2: passage-based. Start the stem with a short passage (3 to 5 sentences describing an experiment, figure result, or scenario), then ask a question that requires applying the concept, not recalling a definition.
+- Questions 3 and 4: discrete questions that test reasoning with the key facts.
+- 4 answer choices each, one clearly correct, wrong choices built on common misconceptions.
+- Explanation: 2 to 4 sentences saying why the answer is right and why the most tempting wrong choice is wrong.
+- Plain text only. No markdown, no LaTeX; write formulas inline like Km or H2O.
+Return ONLY JSON in this shape: {"questions":[{"stem":"...","choices":["...","...","...","..."],"answer":0,"explanation":"..."}]} where answer is the 0-based index of the correct choice.`;
+  try{
+    let v = null;
+    if(typeof s.json==="function"){ try{ v = await s.json(prompt); }catch(err){ if(err && err.code==="not_granted") throw err; v=null; } }
+    if(!v || !v.questions){ const r = await s(prompt); v = parseJSON(r && r.text); }
+    const qs = (v && Array.isArray(v.questions) ? v.questions : []).filter(q=>q && q.stem && Array.isArray(q.choices) && q.choices.length===4 && Number.isInteger(+q.answer) && +q.answer>=0 && +q.answer<4).map(q=>({stem:String(q.stem),choices:q.choices.map(String),answer:+q.answer,explanation:String(q.explanation||"")}));
+    if(!qs.length) throw {message:"The questions came back in a broken format. Try again."};
+    sampleAvail = true; QZ[id] = {st:"ready",qs,pick:{}};
+  }catch(err){
+    if(err && err.code==="not_granted"){ QZ[id]={st:"error",msg:"Claude access wasn't granted. You can allow it next time you press the button."}; }
+    else if(err && err.code==="rate_limited"){ QZ[id]={st:"error",msg:"Too many requests right now. Wait a minute and try again."}; }
+    else QZ[id]={st:"error",msg:(err&&err.message)||"Couldn't write questions this time."};
+  }
+  if(route()==="lesson-"+id) render();
+}
+async function sendChat(text){
+  if(chatBusy) return;
+  const s = await getSample();
+  if(!s){ sampleAvail=false; render(); return; }
+  const first = chat.length===0;
+  const content = first ? `You are a warm, sharp MCAT tutor for a pre-med student aiming for a 520 on April 17, 2027. They're taking biochemistry now and have always crammed, so they forget things; teach for long-term retention. Be concise (under 200 words unless they ask for more). Explain with intuition first, then the testable rule. Often end with one quick question that makes them retrieve what you just taught. Use plain text with short paragraphs or simple dashes; no markdown headers, tables or LaTeX. ${weakContext()}\n\nStudent: ${text}` : text;
+  chat.push({role:"user",content,shown:text});
+  chat.push({role:"assistant",content:""});
+  chatBusy = true; render();
+  const msgs = chat.slice(0,-1).map(m=>({role:m.role,content:m.content}));
+  try{
+    const r = await s(msgs,{cache:false,onText:({text})=>{ chat[chat.length-1].content=text; const el=document.querySelector("#chat .msg.a:last-child"); if(el){ el.textContent=text; const c=document.getElementById("chat"); c.scrollTop=c.scrollHeight; } }});
+    chat[chat.length-1].content = (r && r.text) || chat[chat.length-1].content || "(no answer)";
+    sampleAvail = true;
+  }catch(err){
+    chat[chat.length-1].content = err && err.code==="not_granted" ? "Claude access wasn't granted. Send again to get the permission prompt." : err && err.code==="rate_limited" ? "Too many requests right now. Wait a minute and try again." : "Something went wrong. Try again.";
+    if(err && err.text) chat[chat.length-1].content = err.text;
+  }
+  chatBusy = false;
+  if(route()==="tutor") render();
+}
+
+// ===== Boot =====
+render();
+initDb();
+(async()=>{ const s = await getSample(); if(s===null && window.claude){ sampleAvail=false; if(["tutor"].includes(route())||route().startsWith("lesson-")) render(); } else if(s) sampleAvail=true; })();
+</script>
+</body>
+</html>
