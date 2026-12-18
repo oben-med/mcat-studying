@@ -86,6 +86,57 @@ ti84-esp32/
 - Leave the camera off and skip header pins. Leave the strapping pins GPIO0,
   GPIO3 and GPIO46 unconnected, except GPIO0 for flashing.
 
+## Quick build: ESP32S3 CAM V1.1 (recommended)
+
+This simpler version uses a **3PDT (3-pole, 2-position) mini slide switch** in
+place of the USB switch chip. Two poles switch D+/D− and the third makes MODE.
+It drops U3, Q4, R4, C3 and the regulator.
+
+**Parts:** 3PDT mini slide switch · AO3401A ×1 (Q1) · 2N7002 ×3 (Q2, Q3, Q5) ·
+100 kΩ ×1 (R1) · 1 MΩ ×2 (R2, R3) · 220–470 µF low-ESR cap (C1) · 30 AWG wire.
+
+**SOT-23 pinout** (AO3401A and 2N7002 are the same): with the single pin pointing
+up, the bottom-left pin is **1 = Gate**, bottom-right is **2 = Source**, and the
+top pin is **3 = Drain**.
+
+**Points on the ESP board:**
+- Battery "+" / "−" pads (back, beside pins 48/1; − beeps to GND).
+- USB-C D+/D−: the 4 middle pins of the 12 along the connector's edge are
+  D−, D+, D−, D+ (pins 5 & 7 are bridged, as are 6 & 8). Solder one wire to
+  pin 6 and one to pin 7. If the calc doesn't detect the ESP32, swap them.
+  A swap does no damage.
+
+**Nets.** Every item in a row gets wired together:
+
+| Net | Connects |
+|---|---|
+| **BAT+** | calc battery + · Q1 source · R1 · switch pole C, ESP side |
+| **GND** | calc battery − · calc USB pin 5 · ESP battery "−" · Q3 source · Q5 source · R2 · R3 · switch pole C, USB side · C1 − |
+| **MODE** | switch pole C, middle · R3 · Q3 gate · Q5 gate |
+| **VBUS** | calc USB pin 1 · Q2 gate · R2 |
+| **Q1 GATE** | Q1 gate · R1 · Q2 drain |
+| *(link)* | Q2 source · Q5 drain |
+| **SW_BAT** | Q1 drain · ESP battery "+" · C1 + |
+| **ID** | calc USB pin 4 · Q3 drain |
+| **D+** | calc USB pin 3 → switch pole A middle; pole A, ESP side → ESP USB-C D+ |
+| **D−** | calc USB pin 2 → switch pole B middle; pole B, ESP side → ESP USB-C D− |
+
+Leave unconnected: the USB-side throws of poles A and B, the ESP board's 5V pin
+and its USB-C VBUS.
+
+Optional, for reflashing later: wires from ESP pins 43, 44, 0, RES and GND to a
+small pad strip.
+
+**Build order**
+1. Flash the firmware over the USB-C. Test `PING` in a serial monitor.
+2. Regulator check: put 3.7 V on the battery pads and run a Wi-Fi scan. 3V3 must
+   stay ≥ 3.0 V.
+3. Build the power part only (BAT+, GND, MODE, VBUS, Q1 GATE, link, SW_BAT, ID).
+   Test it: switch on ESP, run `ESP32` on the calc. SW_BAT should go to battery
+   voltage, then 0 V after CLEAR. With the switch on USB, it stays 0 V.
+4. Add D+/D−. Run `ESP32`, then press 1. You should see PONG.
+5. Insulate with Kapton tape, route the wires, close the case.
+
 ## 3. Solder points on the calculator
 
 **Mini-USB socket** (5 pins in a row, standard mini-USB numbering). Confirm with
