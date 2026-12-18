@@ -68,9 +68,16 @@ ti84-esp32/
   channel 1 to the connector pins: **D+ = A6/B6, D− = A7/B7** (usually tied
   together on the board; confirm with a meter). Thinner option: flash first,
   then desolder the USB-C connector and solder to its bare pads.
-- **Power:** if it has battery pads or a battery plug, connect SW_BAT → battery +,
-  GND → battery −, and skip U2. Otherwise feed U2's 3.3 V into the **3V3** pin.
-  Leave **5V unconnected** either way.
+- **Power (ESP32S3 CAM V1.1):** the white 2-pin plug on the front is the
+  battery connector. Its pads are on the back, beside pins 48/1, with "+" toward
+  48 (confirm: the − pad beeps to GND). Connect SW_BAT → "+", GND → "−", and skip
+  U2. You can remove the plug and solder to the pads to save height.
+  **Check the onboard 3.3 V regulator first:** if it's an AMS1117 (about 1.1 V
+  dropout), the board browns out on a Li-ion. In that case feed an external
+  buck-boost's 3.3 V into the **3V3** pin instead. Test: put 3.7 V on the battery
+  pads, run a Wi-Fi scan, and 3V3 must stay ≥ 3.0 V. Leave **5V unconnected**.
+- The 4 pads above the USB-C (GND / 5V / 47 / 48) are an empty add-on connector
+  footprint, not USB.
 - **Never plug a cable into its USB-C once it's wired in:** the board's charger
   would push current back through Q1's body diode into the calc battery.
   Disconnect the battery wire first if you must.
