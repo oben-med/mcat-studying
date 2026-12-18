@@ -62,6 +62,23 @@ ti84-esp32/
 | C2, C3 | 10 µF + 100 nF | | Decoupling at U2 and U3 |
 | | 30 AWG Kynar wire, Kapton tape | | |
 
+### Board notes: ESP32-S3 camera board (USB-C, flash LED on GPIO3, charging circuit)
+
+- **D+/D− are only on the USB-C connector** (GPIO20 = D+, GPIO19 = D−). Wire U3
+  channel 1 to the connector pins: **D+ = A6/B6, D− = A7/B7** (usually tied
+  together on the board; confirm with a meter). Thinner option: flash first,
+  then desolder the USB-C connector and solder to its bare pads.
+- **Power:** if it has battery pads or a battery plug, connect SW_BAT → battery +,
+  GND → battery −, and skip U2. Otherwise feed U2's 3.3 V into the **3V3** pin.
+  Leave **5V unconnected** either way.
+- **Never plug a cable into its USB-C once it's wired in:** the board's charger
+  would push current back through Q1's body diode into the calc battery.
+  Disconnect the battery wire first if you must.
+- **Reflash later over UART:** GPIO43 (TX), GPIO44 (RX), GPIO0 (BOOT), RST, GND
+  are on the side pins. Bring them to a small pad strip.
+- Leave the camera off and skip header pins. Leave the strapping pins GPIO0,
+  GPIO3 and GPIO46 unconnected, except GPIO0 for flashing.
+
 ## 3. Solder points on the calculator
 
 **Mini-USB socket** (5 pins in a row, standard mini-USB numbering). Confirm with
