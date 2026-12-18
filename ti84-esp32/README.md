@@ -81,8 +81,9 @@ ti84-esp32/
 - **Never plug a cable into its USB-C once it's wired in:** the board's charger
   would push current back through Q1's body diode into the calc battery.
   Disconnect the battery wire first if you must.
-- **Reflash later over UART:** GPIO43 (TX), GPIO44 (RX), GPIO0 (BOOT), RST, GND
-  are on the side pins. Bring them to a small pad strip.
+- **Updates go over Wi-Fi** (calc menu option 5), so no reflash wires are needed.
+  As a backup only: GPIO43 (TX), GPIO44 (RX), GPIO0 (BOOT), RST and GND allow
+  UART flashing if a bad update ever breaks Wi-Fi.
 - Leave the camera off and skip header pins. Leave the strapping pins GPIO0,
   GPIO3 and GPIO46 unconnected, except GPIO0 for flashing.
 
@@ -124,8 +125,8 @@ top pin is **3 = Drain**.
 Leave unconnected: the USB-side throws of poles A and B, the ESP board's 5V pin
 and its USB-C VBUS.
 
-Optional, for reflashing later: wires from ESP pins 43, 44, 0, RES and GND to a
-small pad strip.
+Firmware updates go over Wi-Fi (calc menu option 5), so no reflash wires are
+needed.
 
 **Build order**
 1. Flash the firmware over the USB-C. Test `PING` in a serial monitor.
@@ -248,16 +249,30 @@ Leave U1's own 5 V / VBUS pin **unconnected**.
 
 ### ESP32-S3 firmware
 
-1. Arduino IDE → Boards Manager → **esp32 by Espressif**.
-2. Board: **ESP32S3 Dev Module** (or XIAO_ESP32S3).
+1. Copy `secrets.example.h` to `secrets.h` in the sketch folder and fill in your
+   Wi-Fi name, password and an update password. `secrets.h` is git-ignored.
+2. Arduino IDE → Boards Manager → **esp32 by Espressif**.
+3. Board: **ESP32S3 Dev Module** (or XIAO_ESP32S3).
    **Tools → USB Mode: USB-OTG (TinyUSB)**, **USB CDC On Boot: Enabled**.
    The sketch won't compile with the wrong settings, on purpose.
-3. Flash `esp32/ti84_bridge/ti84_bridge.ino` over the board's own USB port
-   **before** wiring it in. For later updates, leave the UART pads (GPIO43/44),
-   BOOT (GPIO0) and GND reachable, or add ArduinoOTA.
+   Keep a **Partition Scheme with OTA** (the default is fine).
+4. Flash `esp32/ti84_bridge/ti84_bridge.ino` over the board's own USB port
+   **before** wiring it in. This first flash must be over USB.
+
+**Later updates over Wi-Fi:**
+1. Switch on ESP, run `ESP32` on the calc, press **5**. The calc shows the
+   ESP32's IP address. Leave that screen open: the ESP32 is only powered while
+   the program runs.
+2. Arduino IDE → **Tools → Port** → network port **ti84-esp32** (or its IP).
+   Click **Upload** and enter your update password.
+3. The ESP32 reboots when the upload finishes, and the calc shows
+   "ESP32 disconnected". Press CLEAR and run `ESP32` again.
+
+Your PC and the ESP32 must be on the same Wi-Fi network. If a bad update ever
+breaks Wi-Fi, you'll need the USB-C port or UART pins to recover.
 
 Test it on a PC first: open a serial monitor and type `PING`, `INFO`, `SCAN` or
-`RUN`. Each reply ends with a line containing only `.`.
+`RUN` (`OTA` needs Wi-Fi details in secrets.h). Each reply ends with a line containing only `.`.
 
 ### Calculator program
 
@@ -267,7 +282,7 @@ Test it on a PC first: open a serial monitor and type `PING`, `INFO`, `SCAN` or
 2. Send `calc/bin/ESP32.8xp` with TI Connect CE.
 3. On OS 5.5 or later, TI blocks C/assembly programs. Use **arTIfiCE** (and
    optionally **Cesium** as a launcher) from Cemetech to run them.
-4. Set the switch to ESP, then **[prgm] → ESP32 → ENTER**. Press **1–4** to run a
+4. Set the switch to ESP, then **[prgm] → ESP32 → ENTER**. Press **1–5** to run a
    command, **UP/DOWN** to scroll, and **CLEAR** to go back or quit.
 
 To rebuild after changes, install CEdev

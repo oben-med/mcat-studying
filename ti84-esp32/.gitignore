@@ -1,3 +1,4 @@
 calc/obj/
 calc/bin/*.map
 calc/bin/*.obj
+esp32/ti84_bridge/secrets.h

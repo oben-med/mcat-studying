@@ -7,7 +7,7 @@
  * Quitting calls usb_Cleanup(), VBUS drops, and the ESP32 powers off.
  *
  * Protocol (text, '\n' terminated):
- *   calc -> esp : "PING" | "INFO" | "SCAN" | "RUN"
+ *   calc -> esp : "PING" | "INFO" | "SCAN" | "RUN" | "OTA"
  *   esp -> calc : any number of lines, then a line with a single "."
  */
 
@@ -100,7 +100,7 @@ static void add_line(const char *text) {
     line_count++;
 }
 
-static const char *MENU_FOOTER = "Press 1-4   CLEAR:Quit";
+static const char *MENU_FOOTER = "Press 1-5   CLEAR:Quit";
 static const char *REPLY_FOOTER = "UP/DOWN:Scroll CLEAR:Back";
 static const char *cur_title = "";
 
@@ -110,6 +110,7 @@ static void show_menu(void) {
     add_line("2: Device info");
     add_line("3: Wi-Fi scan");
     add_line("4: Run custom task");
+    add_line("5: Wi-Fi update");
     draw("ESP32-S3   [connected]", MENU_FOOTER);
 }
 
@@ -203,7 +204,7 @@ int main(void) {
 
     show_menu();
 
-    bool k1 = false, k2 = false, k3 = false, k4 = false;
+    bool k1 = false, k2 = false, k3 = false, k4 = false, k5 = false;
     bool kup = false, kdn = false, kent = false;
     bool in_reply = false;
 
@@ -230,6 +231,7 @@ int main(void) {
         if (pressed(kb_Key2, &k2)) { cmd = "INFO"; title = "Device info"; }
         if (pressed(kb_Key3, &k3)) { cmd = "SCAN"; title = "Wi-Fi scan"; }
         if (pressed(kb_Key4, &k4)) { cmd = "RUN";  title = "Custom task"; }
+        if (pressed(kb_Key5, &k5)) { cmd = "OTA";  title = "Wi-Fi update"; }
 
         if (cmd && !in_reply) {
             run_command(cmd, title);
