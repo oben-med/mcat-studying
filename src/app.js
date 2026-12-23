@@ -305,20 +305,20 @@ const DECKS = {
   combo:{n:"MileDown + Mr. Pankow (Psych/Soc)",cards:5150,why:"MileDown keeps the sciences short, and Mr. Pankow covers Psych/Soc, where memorizing pays most."},
   full:{n:"AnKing MCAT",cards:6200,why:"Still updated and folds in the Pankow Psych/Soc cards. It's large, so it only works with real time every day."}
 };
-function pickDeck(set){ const m=+set.ankiMin; return m<=45?"lean":(m>=90&&set.ankiStyle==="detailed")?"full":"combo"; }
+function pickDeck(set){ if(DECKS[set.deck]) return set.deck; const m=+set.ankiMin; return m<=45?"lean":(m>=90&&set.ankiStyle==="detailed")?"full":"combo"; }
 function vAnki(){
   const set=S.p.set, key=pickDeck(set), d=DECKS[key], today=todayIso(), plan=planNow();
   const daysNew=Math.max(1,diffD(today,"2027-03-15")), perDay=Math.ceil(d.cards/daysNew), est=Math.round(perDay*1.5);
   const topics=[...new Set((plan[today]||[]).concat(ORDER.filter(id=>S.p.lessons[id]===today)))].map(id=>LESSON[id].t);
   return `
-  <section class="hero"><div class="hero-l"><span class="eyebrow">Deck chooser</span><h1>Anki</h1><p class="muted">Pick one deck and finish it. Switching decks is how people lose weeks.</p></div></section>
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Deck and settings</span><h1>Anki</h1><p class="muted">Stick with one deck. Switching decks is how people lose weeks.</p></div></section>
   <div class="grid2">
     <div class="col">
       <section class="card">
-        <label class="fl" for="am">How long can you do Anki on a normal day?<select class="in" id="am" data-act="set" data-k="ankiMin">${[30,45,60,75,90,120].map(v=>`<option value="${v}" ${+set.ankiMin===v?"selected":""}>${mins(v)}</option>`).join("")}</select></label>
-        <label class="fl" for="as">What kind of cards do you like?<select class="in" id="as" data-act="set" data-k="ankiStyle"><option value="short" ${set.ankiStyle==="short"?"selected":""}>Short and quick</option><option value="detailed" ${set.ankiStyle==="detailed"?"selected":""}>Detailed, with context</option></select></label>
+        <label class="fl" for="adk">Your deck<select class="in" id="adk" data-act="set" data-k="deck">${Object.entries(DECKS).map(([k,v])=>`<option value="${k}" ${key===k?"selected":""}>${v.n}</option>`).join("")}</select></label>
+        <label class="fl" for="am">Minutes for Anki on a normal day<select class="in" id="am" data-act="set" data-k="ankiMin">${[30,45,60,75,90,120].map(v=>`<option value="${v}" ${+set.ankiMin===v?"selected":""}>${mins(v)}</option>`).join("")}</select></label>
       </section>
-      <section class="card pick"><span class="eyebrow">Use this</span><h2>${d.n}</h2><p>${d.why}</p>
+      <section class="card pick"><span class="eyebrow">Your deck</span><h2>${d.n}</h2><p>${d.why}</p>
         <p class="small"><b class="num">~${d.cards.toLocaleString("en-US")}</b> cards · <b class="num">~${perDay}</b> new per day to see them all by Mar 15 · roughly <b class="num">${mins(est)}</b> a day at that pace</p>
         ${est>+set.ankiMin?`<p class="wk-note">That's more than your ${mins(+set.ankiMin)}. At your time, plan on about ${Math.floor(+set.ankiMin/1.5)} new cards a day and unsuspend weak topics first.</p>`:""}
         <p class="muted small">Card counts are approximate and change between versions. The time estimate is a rule of thumb.</p></section>
@@ -326,11 +326,13 @@ function vAnki(){
     <div class="col">
       <section class="card"><h3>Unsuspend today</h3>${topics.length?`<ul class="notes small">${topics.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="muted small">No new topics today. Just do your reviews.</p>`}</section>
       <section class="card"><h3>Set it up (once)</h3><ol class="steps">
-        <li>Install Anki from <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">apps.ankiweb.net</a> and make a free AnkiWeb account to sync your phone.</li>
-        <li>Find MileDown and Mr. Pankow by name on r/AnkiMCAT or r/Mcat and import them.</li>
-        <li>Select all cards in Browse and suspend them.</li>
-        <li>After each lesson, unsuspend that topic's cards.</li>
-        <li>Every day: reviews first, then new cards. Stop new cards around Mar 15.</li></ol></section>
+        <li>Install Anki from <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">apps.ankiweb.net</a> and make a free AnkiWeb account.</li>
+        <li>Install the AnkiHub add-on, sign in, subscribe to AnKing MCAT and sync.</li>
+        <li>In Browse, select the whole deck and suspend it.</li>
+        <li>After each chapter, find its Kaplan tag in Browse and unsuspend those cards.</li>
+        <li>Every day: reviews first, then new cards. Use only Again and Good.</li></ol></section>
+      <section class="card"><h3>Settings</h3><p class="muted small">Click the gear next to the deck, then Options.</p>
+        <div class="tbl-wrap"><table><tbody>${[["FSRS","On"],["Desired retention","0.90"],["New cards/day","40 in week 1, then 60"],["Maximum reviews/day","9999"],["Learning steps","15m"],["Relearning steps","15m"],["Insertion order","Sequential"],["New/review order","Show after reviews"],["Bury (all three)","On"],["Leech action","Tag only"],["Optimize FSRS","At 1,000 reviews, then monthly"],["Maximum interval","40 days, from Mar 1"]].map(([k,v])=>`<tr><td>${k}</td><td><b>${v}</b></td></tr>`).join("")}</tbody></table></div></section>
       <section class="card"><h3>Your own cards</h3><p class="muted small">For things you keep missing, the built-in deck also works.</p><a class="btn" href="#review">Open the card deck${dueIds().length?` (${dueIds().length} due)`:""}</a></section>
     </div>
   </div>`;

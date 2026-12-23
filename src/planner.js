@@ -15,14 +15,14 @@ const clock = m => { const h=Math.floor(m/60)%24; return `${h%12||12}:${pad(Math
 const mins = m => m>=60 ? `${Math.floor(m/60)}h${Math.round(m%60)?` ${Math.round(m%60)}m`:""}` : `${Math.round(m)}m`;
 
 const DEF_SET = () => ({start:"2026-12-22", hDay:7, hEnd:6, hWork:4, lightDow:5, wake:"08:00", bed:"23:00",
-  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", uwTotal:3000, uwExtra:0});
+  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", deck:"full", uwTotal:3000, uwExtra:0});
 
 const FULLS = {"2027-01-16":"Blueprint full-length 1","2027-01-30":"Blueprint full-length 2","2027-02-13":"Blueprint full-length 3",
   "2027-02-20":"AAMC Sample Test","2027-02-27":"AAMC Practice Exam 1","2027-03-06":"AAMC Practice Exam 2","2027-03-13":"AAMC Practice Exam 3",
   "2027-03-20":"AAMC Practice Exam 4","2027-03-27":"AAMC Practice Exam 5","2027-04-03":"AAMC Practice Exam 6"};
 const HOLIDAYS = {"2026-12-25":"Christmas","2027-01-01":"New Year's Day"};
 const ONCE = {
-  "2026-12-22":[["reg","Confirm your April 16 seat","Check your AAMC registration. If you aren't registered, do it today.",15],["setup","Set up Anki","Install MileDown and Mr. Pankow, then suspend every card.",45],["uwbuy","Buy UWorld","Get access that lasts through April 16.",15],["outline","Skim the AAMC outline","What's on the MCAT Exam? PDF. It is linked in the Content tab.",30]],
+  "2026-12-22":[["reg","Confirm your April 16 seat","Check your AAMC registration. If you aren't registered, do it today.",15],["setup","Set up Anki","Get AnKing MCAT through AnkiHub and copy the settings in the Anki tab.",45],["uwbuy","Buy UWorld","Get access that lasts through April 16.",15],["outline","Skim the AAMC outline","What's on the MCAT Exam? PDF. It is linked in the Content tab.",30]],
   "2026-12-24":[["diag","Re-read your diagnostic misses","Your 483 half-length: for each miss, note content, misread or reasoning. Log the big ones in Scores.",60]],
   "2027-01-18":[["buy","Get the AAMC Official Prep bundle","Practice exams, Section Banks and question packs. Check the Fee Assistance Program first.",15]]
 };

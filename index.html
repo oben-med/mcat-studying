@@ -1323,14 +1323,14 @@ const clock = m => { const h=Math.floor(m/60)%24; return `${h%12||12}:${pad(Math
 const mins = m => m>=60 ? `${Math.floor(m/60)}h${Math.round(m%60)?` ${Math.round(m%60)}m`:""}` : `${Math.round(m)}m`;
 
 const DEF_SET = () => ({start:"2026-12-22", hDay:7, hEnd:6, hWork:4, lightDow:5, wake:"08:00", bed:"23:00",
-  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", uwTotal:3000, uwExtra:0});
+  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", deck:"full", uwTotal:3000, uwExtra:0});
 
 const FULLS = {"2027-01-16":"Blueprint full-length 1","2027-01-30":"Blueprint full-length 2","2027-02-13":"Blueprint full-length 3",
   "2027-02-20":"AAMC Sample Test","2027-02-27":"AAMC Practice Exam 1","2027-03-06":"AAMC Practice Exam 2","2027-03-13":"AAMC Practice Exam 3",
   "2027-03-20":"AAMC Practice Exam 4","2027-03-27":"AAMC Practice Exam 5","2027-04-03":"AAMC Practice Exam 6"};
 const HOLIDAYS = {"2026-12-25":"Christmas","2027-01-01":"New Year's Day"};
 const ONCE = {
-  "2026-12-22":[["reg","Confirm your April 16 seat","Check your AAMC registration. If you aren't registered, do it today.",15],["setup","Set up Anki","Install MileDown and Mr. Pankow, then suspend every card.",45],["uwbuy","Buy UWorld","Get access that lasts through April 16.",15],["outline","Skim the AAMC outline","What's on the MCAT Exam? PDF. It is linked in the Content tab.",30]],
+  "2026-12-22":[["reg","Confirm your April 16 seat","Check your AAMC registration. If you aren't registered, do it today.",15],["setup","Set up Anki","Get AnKing MCAT through AnkiHub and copy the settings in the Anki tab.",45],["uwbuy","Buy UWorld","Get access that lasts through April 16.",15],["outline","Skim the AAMC outline","What's on the MCAT Exam? PDF. It is linked in the Content tab.",30]],
   "2026-12-24":[["diag","Re-read your diagnostic misses","Your 483 half-length: for each miss, note content, misread or reasoning. Log the big ones in Scores.",60]],
   "2027-01-18":[["buy","Get the AAMC Official Prep bundle","Practice exams, Section Banks and question packs. Check the Fee Assistance Program first.",15]]
 };
@@ -1804,20 +1804,20 @@ const DECKS = {
   combo:{n:"MileDown + Mr. Pankow (Psych/Soc)",cards:5150,why:"MileDown keeps the sciences short, and Mr. Pankow covers Psych/Soc, where memorizing pays most."},
   full:{n:"AnKing MCAT",cards:6200,why:"Still updated and folds in the Pankow Psych/Soc cards. It's large, so it only works with real time every day."}
 };
-function pickDeck(set){ const m=+set.ankiMin; return m<=45?"lean":(m>=90&&set.ankiStyle==="detailed")?"full":"combo"; }
+function pickDeck(set){ if(DECKS[set.deck]) return set.deck; const m=+set.ankiMin; return m<=45?"lean":(m>=90&&set.ankiStyle==="detailed")?"full":"combo"; }
 function vAnki(){
   const set=S.p.set, key=pickDeck(set), d=DECKS[key], today=todayIso(), plan=planNow();
   const daysNew=Math.max(1,diffD(today,"2027-03-15")), perDay=Math.ceil(d.cards/daysNew), est=Math.round(perDay*1.5);
   const topics=[...new Set((plan[today]||[]).concat(ORDER.filter(id=>S.p.lessons[id]===today)))].map(id=>LESSON[id].t);
   return `
-  <section class="hero"><div class="hero-l"><span class="eyebrow">Deck chooser</span><h1>Anki</h1><p class="muted">Pick one deck and finish it. Switching decks is how people lose weeks.</p></div></section>
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Deck and settings</span><h1>Anki</h1><p class="muted">Stick with one deck. Switching decks is how people lose weeks.</p></div></section>
   <div class="grid2">
     <div class="col">
       <section class="card">
-        <label class="fl" for="am">How long can you do Anki on a normal day?<select class="in" id="am" data-act="set" data-k="ankiMin">${[30,45,60,75,90,120].map(v=>`<option value="${v}" ${+set.ankiMin===v?"selected":""}>${mins(v)}</option>`).join("")}</select></label>
-        <label class="fl" for="as">What kind of cards do you like?<select class="in" id="as" data-act="set" data-k="ankiStyle"><option value="short" ${set.ankiStyle==="short"?"selected":""}>Short and quick</option><option value="detailed" ${set.ankiStyle==="detailed"?"selected":""}>Detailed, with context</option></select></label>
+        <label class="fl" for="adk">Your deck<select class="in" id="adk" data-act="set" data-k="deck">${Object.entries(DECKS).map(([k,v])=>`<option value="${k}" ${key===k?"selected":""}>${v.n}</option>`).join("")}</select></label>
+        <label class="fl" for="am">Minutes for Anki on a normal day<select class="in" id="am" data-act="set" data-k="ankiMin">${[30,45,60,75,90,120].map(v=>`<option value="${v}" ${+set.ankiMin===v?"selected":""}>${mins(v)}</option>`).join("")}</select></label>
       </section>
-      <section class="card pick"><span class="eyebrow">Use this</span><h2>${d.n}</h2><p>${d.why}</p>
+      <section class="card pick"><span class="eyebrow">Your deck</span><h2>${d.n}</h2><p>${d.why}</p>
         <p class="small"><b class="num">~${d.cards.toLocaleString("en-US")}</b> cards · <b class="num">~${perDay}</b> new per day to see them all by Mar 15 · roughly <b class="num">${mins(est)}</b> a day at that pace</p>
         ${est>+set.ankiMin?`<p class="wk-note">That's more than your ${mins(+set.ankiMin)}. At your time, plan on about ${Math.floor(+set.ankiMin/1.5)} new cards a day and unsuspend weak topics first.</p>`:""}
         <p class="muted small">Card counts are approximate and change between versions. The time estimate is a rule of thumb.</p></section>
@@ -1825,11 +1825,13 @@ function vAnki(){
     <div class="col">
       <section class="card"><h3>Unsuspend today</h3>${topics.length?`<ul class="notes small">${topics.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="muted small">No new topics today. Just do your reviews.</p>`}</section>
       <section class="card"><h3>Set it up (once)</h3><ol class="steps">
-        <li>Install Anki from <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">apps.ankiweb.net</a> and make a free AnkiWeb account to sync your phone.</li>
-        <li>Find MileDown and Mr. Pankow by name on r/AnkiMCAT or r/Mcat and import them.</li>
-        <li>Select all cards in Browse and suspend them.</li>
-        <li>After each lesson, unsuspend that topic's cards.</li>
-        <li>Every day: reviews first, then new cards. Stop new cards around Mar 15.</li></ol></section>
+        <li>Install Anki from <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">apps.ankiweb.net</a> and make a free AnkiWeb account.</li>
+        <li>Install the AnkiHub add-on, sign in, subscribe to AnKing MCAT and sync.</li>
+        <li>In Browse, select the whole deck and suspend it.</li>
+        <li>After each chapter, find its Kaplan tag in Browse and unsuspend those cards.</li>
+        <li>Every day: reviews first, then new cards. Use only Again and Good.</li></ol></section>
+      <section class="card"><h3>Settings</h3><p class="muted small">Click the gear next to the deck, then Options.</p>
+        <div class="tbl-wrap"><table><tbody>${[["FSRS","On"],["Desired retention","0.90"],["New cards/day","40 in week 1, then 60"],["Maximum reviews/day","9999"],["Learning steps","15m"],["Relearning steps","15m"],["Insertion order","Sequential"],["New/review order","Show after reviews"],["Bury (all three)","On"],["Leech action","Tag only"],["Optimize FSRS","At 1,000 reviews, then monthly"],["Maximum interval","40 days, from Mar 1"]].map(([k,v])=>`<tr><td>${k}</td><td><b>${v}</b></td></tr>`).join("")}</tbody></table></div></section>
       <section class="card"><h3>Your own cards</h3><p class="muted small">For things you keep missing, the built-in deck also works.</p><a class="btn" href="#review">Open the card deck${dueIds().length?` (${dueIds().length} due)`:""}</a></section>
     </div>
   </div>`;
