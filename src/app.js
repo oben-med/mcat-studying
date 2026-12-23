@@ -468,8 +468,8 @@ function flChart(list){
   const area = `${x(0)},${y(lo)} ${pts} ${x(tot.length-1)},${y(lo)}`;
   return `<div class="chart"><svg viewBox="0 0 ${W2} ${H}" role="img" aria-label="Full-length totals over time">
     ${ticks.map(v=>`<line x1="${pl}" x2="${W2-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--mono)">${v}</text>`).join("")}
-    <line x1="${pl}" x2="${W2-pr}" y1="${y(520)}" y2="${y(520)}" stroke="var(--hi)" stroke-width="2" stroke-dasharray="6 5"/>
-    <text x="${W2-pr}" y="${y(520)-6}" text-anchor="end" font-size="11" font-weight="600" fill="var(--hi)">Goal 520</text>
+    <line x1="${pl}" x2="${W2-pr}" y1="${y(528)}" y2="${y(528)}" stroke="var(--hi)" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="${W2-pr}" y="${y(528)-6}" text-anchor="end" font-size="11" font-weight="600" fill="var(--hi)">Goal 528</text>
     ${tot.length>1?`<polygon points="${area}" fill="var(--accent)" opacity=".10"/>`:""}
     <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
     ${tot.map((v,k)=>`<circle cx="${x(k)}" cy="${y(v)}" r="${k===tot.length-1?5.5:3.5}" fill="${k===tot.length-1?"var(--accent)":"var(--surface)"}" stroke="var(--accent)" stroke-width="2"/>${k===tot.length-1?`<text x="${x(k)}" y="${y(v)-10}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)" font-family="var(--mono)">${v}</text>`:""}`).join("")}
@@ -485,7 +485,7 @@ function vScores(){
   const del = delBtn;
   const today = todayIso();
   return `
-  <section class="hero"><div class="hero-l"><span class="eyebrow">Goal: 520 · 130 per section</span><h1>Scores</h1>
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Goal: 528 · 132 per section</span><h1>Scores</h1>
   <p class="muted">Log every full-length, every question block and every miss. The patterns tell you what to study next.</p></div></section>
   <section class="card">
     <div class="card-h"><h2>Full-lengths</h2><span class="muted small">Sections are 118–132</span></div>
@@ -679,7 +679,7 @@ async function runQuiz(id){
   const l = LESSON[id]; QZ[id]={st:"loading"}; render();
   const s = await getSample();
   if(!s){ sampleAvail=false; QZ[id]={st:"idle"}; render(); return; }
-  const prompt = `You write MCAT practice questions that match AAMC style and difficulty for a student aiming for a 520.
+  const prompt = `You write MCAT practice questions that match AAMC style and difficulty for a student aiming for a 528.
 Topic: ${l.t} (${SUBJ[l.s].n}).
 Key facts the student just studied:
 - ${l.n.join("\n- ")}
@@ -710,7 +710,7 @@ async function sendChat(text){
   const s = await getSample();
   if(!s){ sampleAvail=false; render(); return; }
   const first = chat.length===0;
-  const content = first ? `You are a warm, sharp MCAT tutor for a pre-med student aiming for a 520 on April 16, 2027. They have taken courses up through biochemistry but remember little of it. Their Nov 13 diagnostic was 483 (C/P 121, CARS 121, B/B 118, P/S 123); teach for long-term retention. Be concise (under 200 words unless they ask for more). Explain with intuition first, then the testable rule. Often end with one quick question that makes them retrieve what you just taught. Use plain text with short paragraphs or simple dashes; no markdown headers, tables or LaTeX. ${weakContext()}\n\nStudent: ${text}` : text;
+  const content = first ? `You are a warm, sharp MCAT tutor for a pre-med student aiming for a 528 on April 16, 2027. They have taken courses up through biochemistry but remember little of it. Their Nov 13 diagnostic was 483 (C/P 121, CARS 121, B/B 118, P/S 123); teach for long-term retention. Be concise (under 200 words unless they ask for more). Explain with intuition first, then the testable rule. Often end with one quick question that makes them retrieve what you just taught. Use plain text with short paragraphs or simple dashes; no markdown headers, tables or LaTeX. ${weakContext()}\n\nStudent: ${text}` : text;
   chat.push({role:"user",content,shown:text});
   chat.push({role:"assistant",content:""});
   chatBusy = true; render();

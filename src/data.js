@@ -14,14 +14,14 @@ function L(id,s,t,n,c){LESSONS.push({id,s,t,n,c});}
 // ---------- Skills ----------
 L("skl-start","SKL","Start here: how the MCAT works and how to stop cramming",[
 "4 sections: Chem/Phys (59 Q, 95 min), CARS (53 Q, 90 min), Bio/Biochem (59 Q, 95 min), Psych/Soc (59 Q, 95 min). About 7.5 hours including breaks.",
-"Each section is scored 118–132; the total is 472–528. A 520 means averaging 130 per section, roughly the top 1–2% of test takers.",
+"Each section is scored 118–132; the total is 472–528. A 528 means 132 in all four sections, a perfect score.",
 "Biochem is the highest-yield subject: about 25% of Bio/Biochem AND about 25% of Chem/Phys. That's why your plan starts with it.",
 "Cramming works for a midterm because the test is next week. The MCAT tests 6+ courses at once, months after you learned them. Memory you don't retrieve fades within days.",
 "The fix is spaced retrieval: learn it once, then re-test yourself on a schedule. Every lesson here adds flashcards to your Review deck, and the deck brings them back right before you'd forget.",
 "Rule 1: never skip reviews (30–45 min a day, even on light days). Rule 2: test yourself before you feel ready. Rule 3: every missed question goes in the Error Log with WHY you missed it.",
-"The MCAT rewards applying ideas to unfamiliar passages. Content gets you to ~510; practice questions plus deep review get you to 520."
+"The MCAT rewards applying ideas to unfamiliar passages. Content gets you to ~510; practice questions plus deep review get you toward 528."
 ],[
-["What section score do you need for a 520?","About 130 in each of the four sections (scale 118–132)."],
+["What section score do you need for a 528?","132 in each of the four sections (scale 118–132)."],
 ["Which subject appears in both Bio/Biochem and Chem/Phys?","Biochemistry, about 25% of each."],
 ["Why does cramming fail for the MCAT?","Memory without repeated retrieval fades in days; the MCAT tests months of material at once. Spaced retrieval keeps it."]]);
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Road to 520</title>
+<title>Road to 528</title>
 <meta name="claude:search" content="A personal MCAT study planner with a daily schedule, calendar, to-dos, content review stages, an Anki deck chooser, score tracking and a tutor. Add your own events and study blocks fit around them.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -231,7 +231,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 <header class="top">
   <div class="top-in">
     <div class="brand">
-      <div class="logo"><b>Road to 520</b><span>MCAT · Apr 16, 2027</span></div>
+      <div class="logo"><b>Road to 528</b><span>MCAT · Apr 16, 2027</span></div>
       <div class="count"><span><strong id="daysLeft">–</strong> days left</span><span id="sync" class="pill wait"><i></i>Connecting…</span></div>
     </div>
     <nav class="tabs" id="tabs">
@@ -264,14 +264,14 @@ function L(id,s,t,n,c){LESSONS.push({id,s,t,n,c});}
 // ---------- Skills ----------
 L("skl-start","SKL","Start here: how the MCAT works and how to stop cramming",[
 "4 sections: Chem/Phys (59 Q, 95 min), CARS (53 Q, 90 min), Bio/Biochem (59 Q, 95 min), Psych/Soc (59 Q, 95 min). About 7.5 hours including breaks.",
-"Each section is scored 118–132; the total is 472–528. A 520 means averaging 130 per section, roughly the top 1–2% of test takers.",
+"Each section is scored 118–132; the total is 472–528. A 528 means 132 in all four sections, a perfect score.",
 "Biochem is the highest-yield subject: about 25% of Bio/Biochem AND about 25% of Chem/Phys. That's why your plan starts with it.",
 "Cramming works for a midterm because the test is next week. The MCAT tests 6+ courses at once, months after you learned them. Memory you don't retrieve fades within days.",
 "The fix is spaced retrieval: learn it once, then re-test yourself on a schedule. Every lesson here adds flashcards to your Review deck, and the deck brings them back right before you'd forget.",
 "Rule 1: never skip reviews (30–45 min a day, even on light days). Rule 2: test yourself before you feel ready. Rule 3: every missed question goes in the Error Log with WHY you missed it.",
-"The MCAT rewards applying ideas to unfamiliar passages. Content gets you to ~510; practice questions plus deep review get you to 520."
+"The MCAT rewards applying ideas to unfamiliar passages. Content gets you to ~510; practice questions plus deep review get you toward 528."
 ],[
-["What section score do you need for a 520?","About 130 in each of the four sections (scale 118–132)."],
+["What section score do you need for a 528?","132 in each of the four sections (scale 118–132)."],
 ["Which subject appears in both Bio/Biochem and Chem/Phys?","Biochemistry, about 25% of each."],
 ["Why does cramming fail for the MCAT?","Memory without repeated retrieval fades in days; the MCAT tests months of material at once. Spaced retrieval keeps it."]]);
 
@@ -1967,8 +1967,8 @@ function flChart(list){
   const area = `${x(0)},${y(lo)} ${pts} ${x(tot.length-1)},${y(lo)}`;
   return `<div class="chart"><svg viewBox="0 0 ${W2} ${H}" role="img" aria-label="Full-length totals over time">
     ${ticks.map(v=>`<line x1="${pl}" x2="${W2-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--mono)">${v}</text>`).join("")}
-    <line x1="${pl}" x2="${W2-pr}" y1="${y(520)}" y2="${y(520)}" stroke="var(--hi)" stroke-width="2" stroke-dasharray="6 5"/>
-    <text x="${W2-pr}" y="${y(520)-6}" text-anchor="end" font-size="11" font-weight="600" fill="var(--hi)">Goal 520</text>
+    <line x1="${pl}" x2="${W2-pr}" y1="${y(528)}" y2="${y(528)}" stroke="var(--hi)" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="${W2-pr}" y="${y(528)-6}" text-anchor="end" font-size="11" font-weight="600" fill="var(--hi)">Goal 528</text>
     ${tot.length>1?`<polygon points="${area}" fill="var(--accent)" opacity=".10"/>`:""}
     <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
     ${tot.map((v,k)=>`<circle cx="${x(k)}" cy="${y(v)}" r="${k===tot.length-1?5.5:3.5}" fill="${k===tot.length-1?"var(--accent)":"var(--surface)"}" stroke="var(--accent)" stroke-width="2"/>${k===tot.length-1?`<text x="${x(k)}" y="${y(v)-10}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)" font-family="var(--mono)">${v}</text>`:""}`).join("")}
@@ -1984,7 +1984,7 @@ function vScores(){
   const del = delBtn;
   const today = todayIso();
   return `
-  <section class="hero"><div class="hero-l"><span class="eyebrow">Goal: 520 · 130 per section</span><h1>Scores</h1>
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Goal: 528 · 132 per section</span><h1>Scores</h1>
   <p class="muted">Log every full-length, every question block and every miss. The patterns tell you what to study next.</p></div></section>
   <section class="card">
     <div class="card-h"><h2>Full-lengths</h2><span class="muted small">Sections are 118–132</span></div>
@@ -2178,7 +2178,7 @@ async function runQuiz(id){
   const l = LESSON[id]; QZ[id]={st:"loading"}; render();
   const s = await getSample();
   if(!s){ sampleAvail=false; QZ[id]={st:"idle"}; render(); return; }
-  const prompt = `You write MCAT practice questions that match AAMC style and difficulty for a student aiming for a 520.
+  const prompt = `You write MCAT practice questions that match AAMC style and difficulty for a student aiming for a 528.
 Topic: ${l.t} (${SUBJ[l.s].n}).
 Key facts the student just studied:
 - ${l.n.join("\n- ")}
@@ -2209,7 +2209,7 @@ async function sendChat(text){
   const s = await getSample();
   if(!s){ sampleAvail=false; render(); return; }
   const first = chat.length===0;
-  const content = first ? `You are a warm, sharp MCAT tutor for a pre-med student aiming for a 520 on April 16, 2027. They have taken courses up through biochemistry but remember little of it. Their Nov 13 diagnostic was 483 (C/P 121, CARS 121, B/B 118, P/S 123); teach for long-term retention. Be concise (under 200 words unless they ask for more). Explain with intuition first, then the testable rule. Often end with one quick question that makes them retrieve what you just taught. Use plain text with short paragraphs or simple dashes; no markdown headers, tables or LaTeX. ${weakContext()}\n\nStudent: ${text}` : text;
+  const content = first ? `You are a warm, sharp MCAT tutor for a pre-med student aiming for a 528 on April 16, 2027. They have taken courses up through biochemistry but remember little of it. Their Nov 13 diagnostic was 483 (C/P 121, CARS 121, B/B 118, P/S 123); teach for long-term retention. Be concise (under 200 words unless they ask for more). Explain with intuition first, then the testable rule. Often end with one quick question that makes them retrieve what you just taught. Use plain text with short paragraphs or simple dashes; no markdown headers, tables or LaTeX. ${weakContext()}\n\nStudent: ${text}` : text;
   chat.push({role:"user",content,shown:text});
   chat.push({role:"assistant",content:""});
   chatBusy = true; render();
