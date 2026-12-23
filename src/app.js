@@ -161,7 +161,6 @@ function vToday(){
     <div class="tile"><span class="v">${lastFl?flTotal(lastFl):483}</span><span class="k">${lastFl?esc(lastFl.exam):"diagnostic, Nov 13"}</span></div>
   </section>
   ${iso===today && (extra.length||peak>3)?`<p class="wk-note">${extra.length?`Today's full plan is ${mins(total+extra.reduce((a,t)=>a+t.m,0))}, more than fits. The overflow is under "If you have time". `:""}${peak>3?`You're at ${peak} lessons on some days to finish content by ${fmtShort(CONTENT_END)}. Add study hours in Settings if that's too much.`:""}</p>`:""}
-  ${dumpBox()}
   <div class="grid2">
     <div class="col">
       <section class="card">
@@ -187,22 +186,8 @@ function vToday(){
   </div>`;
 }
 
-// ===== Type it in plain words =====
-function dumpBox(){
-  const ready = dumpState.st==="ready";
-  const line = (b,d) => `<div class="task" style="grid-template-columns:minmax(0,1fr)"><div class="t"><b>${esc(b)}</b><span class="d">${esc(d)}</span></div></div>`;
-  return `<section class="card">
-    <div class="card-h"><h2>Tell me what's going on</h2><span class="muted small">adds, moves or cancels</span></div>
-    <textarea class="in" id="dump" rows="3" aria-label="Describe your schedule" placeholder="I work Friday 5 to 9pm. Cancel my shift on the 27th. Dentist Jan 8 at 2.">${esc(dumpText)}</textarea>
-    <div class="row"><button class="btn primary" data-act="parse" ${dumpState.st==="loading"?"disabled":""}>${dumpState.st==="loading"?"Reading…":"Update my plan"}</button></div>
-    ${dumpState.st==="error"?`<p class="empty">${esc(dumpState.msg)}</p>`:""}
-    ${ready?`<div class="tasks">${dumpState.remove.map(e=>line("Remove: "+e.title,describe(e))).join("")}${dumpState.skip.map(k=>line("Cancel: "+k.title,fmtShort(k.date)+" only")).join("")}${dumpState.events.map(e=>line("Add: "+e.title,describe(e))).join("")}${dumpState.todos.map(t=>line("To-do: "+t.t,fmtShort(t.date))).join("")}</div>
-      <div class="row"><button class="btn primary" data-act="accept">Yes, do this</button><button class="btn" data-act="discard">Discard</button></div>`:""}
-  </section>`;
-}
-
 // ===== Calendar =====
-let calMonth=null, calSel=null, dumpText="", dumpState={st:"idle"};
+let calMonth=null, calSel=null;
 function vCalendar(){
   const today=todayIso(); calSel=calSel||today; calMonth=calMonth||calSel.slice(0,7);
   const first=calMonth+"-01", start=addD(first,-dowOf(first)), plan=planNow();
@@ -222,7 +207,6 @@ function vCalendar(){
     <div class="card-h"><h2>${esc(title)}</h2><div class="row"><button class="btn small" data-act="month" data-d="-1" aria-label="Previous month">←</button><button class="btn small" data-act="month" data-d="1" aria-label="Next month">→</button></div></div>
     <div class="cal">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<span class="dow">${d}</span>`).join("")}${cells.join("")}</div>
   </section>
-  ${dumpBox()}
   <div class="grid2 even">
     <section class="card">
       <div class="card-h"><h2>${esc(fmtLong(calSel))}</h2><button class="btn small" data-act="openday">Open day</button></div>
@@ -254,35 +238,6 @@ function cleanEvent(e){
   return {id:uid(),title:String(e.title).slice(0,80),type:EV_TYPES[e.type]?e.type:"personal",date:e.date,
     start:isTime(e.start)?e.start:"",end:isTime(e.end)?e.end:"",rep:days.length?"weekly":"none",days,until:isDate(e.until)?e.until:""};
 }
-async function parseDump(){
-  if(!dumpText.trim()) return;
-  const s=await getSample();
-  if(!s){ dumpState={st:"error",msg:"This needs Claude access. Open the page on claude.ai while signed in, or use the form below."}; render(); return; }
-  dumpState={st:"loading"}; render();
-  const today=todayIso();
-  const current=S.f.events.filter(e=>e.rep==="weekly"||e.date>=today).slice(0,80).map(e=>({id:e.id,title:e.title,date:e.date,start:e.start,end:e.end,days:e.days,until:e.until}));
-  const prompt=`Turn this description of someone's schedule into JSON. Today is ${today} (${fmtLong(today)}). Their exam is ${EXAM}.
-Events already on the calendar: ${JSON.stringify(current)}
-Text: """${dumpText.slice(0,3000)}"""
-Return ONLY: {"events":[{"title":"","type":"class|work|appt|personal|off","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","days":[],"until":"YYYY-MM-DD"}],"todos":[{"t":"","date":"YYYY-MM-DD"}],"remove":["id"],"skip":[{"id":"","date":"YYYY-MM-DD"}]}
-Rules: repeating weekly items use days (0=Sunday .. 6=Saturday), with date = first occurrence. One-off items use days: []. Leave start/end/until as "" if unknown; if only a start time is given, end one hour later. Trips and full days away use type "off", one event per day. Errands and deadlines are todos. Times are 24-hour.
-To cancel or delete a one-off event, or a whole weekly series, put its id in remove. To cancel one date of a weekly event, use skip. To move or change an event, remove or skip the old one and add the new one. Never add an event that is already on the calendar.`;
-  try{
-    let v=null;
-    if(typeof s.json==="function"){ try{ v=await s.json(prompt); }catch(err){ if(err&&err.code==="not_granted") throw err; } }
-    if(!v){ const r=await s(prompt); v=parseJSON(r&&r.text); }
-    const events=((v&&v.events)||[]).map(cleanEvent).filter(Boolean);
-    const todos=((v&&v.todos)||[]).filter(t=>t&&t.t).map(t=>({id:uid(),t:String(t.t).slice(0,120),date:isDate(t.date)?t.date:today,done:false}));
-    const byId=id=>S.f.events.find(e=>e.id===id);
-    const remove=((v&&v.remove)||[]).map(byId).filter(Boolean);
-    const skip=((v&&v.skip)||[]).filter(k=>k&&byId(k.id)&&isDate(k.date)).map(k=>({id:k.id,date:k.date,title:byId(k.id).title}));
-    dumpState = events.length||todos.length||remove.length||skip.length ? {st:"ready",events,todos,remove,skip} : {st:"error",msg:"I couldn't find anything to change in that. Try adding days and times."};
-  }catch(err){
-    dumpState={st:"error",msg:err&&err.code==="not_granted"?"Claude access wasn't granted. Press the button again to allow it, or use the form below.":"That didn't work. Try again in a minute, or use the form below."};
-  }
-  if(route()==="calendar"||route()==="today") render();
-}
-
 // ===== Content review =====
 let courseFilter="all";
 function vContent(){
@@ -593,7 +548,6 @@ window.addEventListener("hashchange",()=>{
 });
 
 // ===== Actions =====
-view.addEventListener("input",e=>{ if(e.target.id==="dump"){ dumpText=e.target.value; window.claude?.hot?.snapshot(()=>({dumpText})); } });
 view.addEventListener("change",e=>{
   const el=e.target, a=el.dataset.act;
   if(a==="task"){ const iso=el.dataset.iso, t=dayTasks(iso).find(x=>x.id===el.dataset.id) || (el.dataset.id.startsWith("L:")?{id:el.dataset.id,lesson:el.dataset.id.slice(2)}:null);
@@ -619,11 +573,6 @@ view.addEventListener("click",async e=>{
   else if(a==="sel"){ calSel=el.dataset.iso; calMonth=calSel.slice(0,7); render(); }
   else if(a==="openday"){ viewDay=calSel; location.hash="#today"; }
   else if(a==="skip"){ const ev=S.f.events.find(x=>x.id===el.dataset.id); if(ev){ ev.skip=(ev.skip||[]).concat(calSel); save("f"); render(); } }
-  else if(a==="parse"){ parseDump(); }
-  else if(a==="accept"){ const gone=new Set(dumpState.remove.map(e=>e.id)); S.f.events=S.f.events.filter(e=>!gone.has(e.id));
-    dumpState.skip.forEach(k=>{ const ev=S.f.events.find(e=>e.id===k.id); if(ev) ev.skip=(ev.skip||[]).concat(k.date); });
-    S.f.events.push(...dumpState.events); S.f.todos.push(...dumpState.todos); save("f"); dumpState={st:"idle"}; dumpText=""; toast("Plan updated"); render(); }
-  else if(a==="discard"){ dumpState={st:"idle"}; render(); }
   else if(a==="cf"){ courseFilter=el.dataset.v; render(); }
   else if(a==="flip"){ el.classList.toggle("open"); }
   else if(a==="conf"){ S.p.conf[el.dataset.id]=+el.dataset.v; save("p"); render(); }
@@ -743,6 +692,3 @@ async function sendChat(text){
   if(route()==="tutor") render();
 }
 
-// ===== Boot =====
-function boot(d){ if(d&&d.dumpText) dumpText=d.dumpText; render(); initDb(); }
-if(window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);

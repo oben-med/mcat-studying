@@ -48,6 +48,8 @@ function targetHours(iso,set){
 // Study minutes that really fit: your target, capped by what the day's events leave free.
 function budget(iso,set,events){
   const ev = eventsOn(iso,events);
+  const own = set.dayH && set.dayH[iso]; // hours set for this one day
+  if(own!=null) return Math.max(0, Math.min(own*60, toMin(set.bed)-toMin(set.wake)));
   if(ev.some(e=>e.type==="off")) return 30;
   const busy = ev.reduce((a,e)=> a + (e.start&&e.end ? Math.max(0,toMin(e.end)-toMin(e.start)) : 0),0);
   const free = toMin(set.bed)-toMin(set.wake)-busy-150; // meals, getting ready, winding down
