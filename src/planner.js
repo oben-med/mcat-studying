@@ -14,7 +14,7 @@ const toMin = t => { const [h,m]=String(t).split(":").map(Number); return h*60+(
 const clock = m => { const h=Math.floor(m/60)%24; return `${h%12||12}:${pad(Math.round(m%60))}${h<12?"a":"p"}`; };
 const mins = m => m>=60 ? `${Math.floor(m/60)}h${Math.round(m%60)?` ${Math.round(m%60)}m`:""}` : `${Math.round(m)}m`;
 
-const DEF_SET = () => ({start:"2026-12-22", hDay:7, hEnd:6, lightDow:5, wake:"08:00", bed:"23:00",
+const DEF_SET = () => ({start:"2026-12-22", hDay:7, hEnd:6, hWork:4, lightDow:5, wake:"08:00", bed:"23:00",
   habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", uwTotal:3000, uwExtra:0});
 
 const FULLS = {"2027-01-16":"Blueprint full-length 1","2027-01-30":"Blueprint full-length 2","2027-02-13":"Blueprint full-length 3",
@@ -51,7 +51,10 @@ function budget(iso,set,events){
   if(ev.some(e=>e.type==="off")) return 30;
   const busy = ev.reduce((a,e)=> a + (e.start&&e.end ? Math.max(0,toMin(e.end)-toMin(e.start)) : 0),0);
   const free = toMin(set.bed)-toMin(set.wake)-busy-150; // meals, getting ready, winding down
-  return Math.max(0, Math.min(targetHours(iso,set)*60, free));
+  const worked = ev.filter(e=>e.type==="work"&&e.start&&e.end).reduce((a,e)=>a+Math.max(0,toMin(e.end)-toMin(e.start)),0);
+  // Work days get a lighter load: your work-day hours, or half that after a shift of 9 hours or more.
+  const cap = worked>=540 ? set.hWork*30 : worked>=240 ? set.hWork*60 : Infinity;
+  return Math.max(0, Math.min(targetHours(iso,set)*60, free, cap));
 }
 
 // ===== Lesson order: biochem first, psych/soc and skills mixed in =====
@@ -100,8 +103,10 @@ function uwTarget(iso,S,today){
   if(iso>UW_END || !uwDay(iso)) return 0;
   if(S.p.done[iso+"|uw"]) return +S.p.done[iso+"|uw"];
   const left = +S.p.set.uwTotal - uwDone(S,today);
-  let days=0; for(let d=today>S.p.set.start?today:S.p.set.start; d<=UW_END; d=addD(d,1)) if(uwDay(d)) days++;
-  return left>0 && days ? Math.ceil(left/days) : 0;
+  // Bigger share on days with time to spare: days off, and after content is finished.
+  const weight = d => Math.max(20, budget(d,S.p.set,S.f.events) - 140 - (d<=CONTENT_END?150:0) - (d>="2027-02-20"?120:0));
+  let total=0; for(let d=today>S.p.set.start?today:S.p.set.start; d<=UW_END; d=addD(d,1)) if(uwDay(d)) total+=weight(d);
+  return left>0 && total ? Math.ceil(left*weight(iso)/total) : 0;
 }
 
 // ===== The day's tasks =====
