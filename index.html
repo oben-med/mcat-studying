@@ -1246,6 +1246,66 @@ const LESSON = Object.fromEntries(LESSONS.map(l=>[l.id,l]));
 
 // ===== 24-week plan (Sun → Sat). Codes: lesson ids or special tasks. =====
 
+// ===== Kaplan chapters (5 science books) mapped to lessons =====
+const BOOKS = {BC:"Biochemistry",BIO:"Biology",GC:"General Chemistry",OC:"Organic Chemistry",PM:"Physics and Math"};
+const CHAPTERS = {
+  BC:["Amino Acids, Peptides, and Proteins","Enzymes","Nonenzymatic Protein Function and Protein Analysis","Carbohydrate Structure and Function","Lipid Structure and Function","DNA and Biotechnology","RNA and the Genetic Code","Biological Membranes","Carbohydrate Metabolism I","Carbohydrate Metabolism II","Lipid and Amino Acid Metabolism","Bioenergetics and Regulation of Metabolism"],
+  BIO:["The Cell","Reproduction","Embryogenesis and Development","The Nervous System","The Endocrine System","The Respiratory System","The Cardiovascular System","The Immune System","The Digestive System","Homeostasis","The Musculoskeletal System","Genetics and Evolution"],
+  GC:["Atomic Structure","The Periodic Table","Bonding and Chemical Interactions","Compounds and Stoichiometry","Chemical Kinetics","Equilibrium","Thermochemistry","The Gas Phase","Solutions","Acids and Bases","Oxidation-Reduction Reactions","Electrochemistry"],
+  OC:["Nomenclature","Isomers","Bonding","Analyzing Organic Reactions","Alcohols","Aldehydes and Ketones I","Aldehydes and Ketones II","Carboxylic Acids","Carboxylic Acid Derivatives","Nitrogen- and Phosphorus-Containing Compounds","Spectroscopy","Separations and Purifications"],
+  PM:["Kinematics and Dynamics","Work and Energy","Thermodynamics","Fluids","Electrostatics and Magnetism","Circuits","Waves and Sound","Light and Optics","Atomic and Nuclear Phenomena","Mathematics","Design and Execution of Research","Data-Based and Statistical Reasoning"]
+};
+const KAP = {
+  "bc-aa":"BC1","bc-protein":"BC1 BC3","bc-enz":"BC2","bc-enzreg":"BC2","bc-carb":"BC4","bc-glyc":"BC9","bc-tca":"BC10","bc-etc":"BC10","bc-lipid":"BC5 BC11","bc-integ":"BC11 BC12","bc-memb":"BC8","bc-dna":"BC6","bc-txn":"BC7","bc-tln":"BC7","bc-genereg":"BC7","bc-biotech":"BC6","bc-lab":"BC3",
+  "gc-atom":"GC1","gc-period":"GC2","gc-bond":"GC3","gc-stoich":"GC4","gc-thermo":"GC7","gc-kin":"GC5","gc-eq":"GC6","gc-acid":"GC10","gc-buffer":"GC10","gc-sol":"GC9","gc-electro":"GC11 GC12","gc-gas":"GC8",
+  "oc-name":"OC1","oc-stereo":"OC2","oc-mech":"OC3 OC4","oc-carbonyl":"OC5 OC6 OC7","oc-acid":"OC8 OC9 OC10","oc-spec":"OC11 OC12",
+  "phy-kin":"PM1","phy-force":"PM1","phy-energy":"PM2","phy-fluid":"PM4","phy-thermo":"PM3","phy-estat":"PM5","phy-mag":"PM5","phy-circ":"PM6","phy-wave":"PM7","phy-optics":"PM8","phy-nuc":"PM9","skl-math":"PM10","skl-design":"PM11","skl-stats":"PM12",
+  "bio-cell":"BIO1","bio-micro":"BIO1","bio-divide":"BIO2","bio-repro":"BIO2","bio-embryo":"BIO3","bio-nerve":"BIO4","bio-endo":"BIO5","bio-resp":"BIO6","bio-cardio":"BIO7","bio-immune":"BIO8","bio-digest":"BIO9","bio-renal":"BIO10","bio-musc":"BIO11","bio-gen":"BIO12","bio-evo":"BIO12"
+};
+const chapters = id => (KAP[id]||"").split(" ").filter(Boolean).map(c=>{ const [,b,n]=c.match(/^([A-Z]+)(\d+)$/); return {b,n:+n,t:CHAPTERS[b][n-1]}; });
+function readText(id){
+  const c=chapters(id);
+  if(c.length) return "Kaplan "+c.map(x=>`${BOOKS[x.b]} ch ${x.n}`).join(" + ");
+  return LESSON[id].s==="PS" ? "Khan Academy Psych/Soc videos" : "The notes here";
+}
+
+// ===== AAMC content outline (What's on the MCAT Exam?) =====
+const AAMC_PDF = "https://students-residents.aamc.org/prepare-mcat-exam/whats-mcat-exam-pdf-outline";
+const DIAG_FC = {1:0,2:27,3:27,4:55,5:33,6:56,7:50,8:38,9:75,10:100};
+const OUTLINE = [
+  ["1A","Proteins and amino acids","bc-aa bc-protein bc-enz bc-enzreg bc-lab"],
+  ["1B","From gene to protein","bc-dna bc-txn bc-tln bc-genereg bc-biotech"],
+  ["1C","Heredity and genetic diversity","bio-gen bio-evo bio-divide"],
+  ["1D","Bioenergetics and fuel metabolism","bc-carb bc-glyc bc-tca bc-etc bc-lipid bc-integ"],
+  ["2A","Molecules, cells and organelles","bio-cell bc-memb"],
+  ["2B","Prokaryotes and viruses","bio-micro"],
+  ["2C","Cell division, differentiation and specialization","bio-divide bio-embryo"],
+  ["3A","Nervous and endocrine systems","bio-nerve bio-endo"],
+  ["3B","Other major organ systems","bio-cardio bio-resp bio-immune bio-renal bio-digest bio-musc bio-repro"],
+  ["4A","Motion, forces, work and energy","phy-kin phy-force phy-energy"],
+  ["4B","Fluids, circulation and gas exchange","phy-fluid gc-gas"],
+  ["4C","Electrochemistry and circuits","phy-estat phy-circ phy-mag gc-electro"],
+  ["4D","Light and sound","phy-wave phy-optics"],
+  ["4E","Atoms, nuclear decay and electronic structure","phy-nuc gc-atom gc-period"],
+  ["5A","Water and solutions","gc-acid gc-buffer gc-sol"],
+  ["5B","Molecules and intermolecular interactions","gc-bond oc-stereo"],
+  ["5C","Separation and purification","oc-spec bc-lab"],
+  ["5D","Biologically relevant molecules","oc-name oc-mech oc-carbonyl oc-acid bc-lipid bc-carb"],
+  ["5E","Chemical thermodynamics and kinetics","gc-thermo gc-kin gc-eq gc-stoich phy-thermo"],
+  ["6A","Sensing the environment","ps-sense"],
+  ["6B","Making sense of the environment","ps-percept ps-cog ps-memory"],
+  ["6C","Responding to the world","ps-emotion"],
+  ["7A","Individual influences on behavior","ps-motiv ps-disorder"],
+  ["7B","Social processes and behavior","ps-socpsych"],
+  ["7C","Attitude and behavior change","ps-learn ps-motiv"],
+  ["8A","Self-identity","ps-identity"],
+  ["8B","Social thinking","ps-socpsych"],
+  ["8C","Social interactions","ps-socpsych ps-socstruct"],
+  ["9A","Understanding social structure","ps-socstruct"],
+  ["9B","Demographics","ps-inequal"],
+  ["10A","Social inequality","ps-inequal"]
+];
+
 // ===== Dates (all as YYYY-MM-DD strings) =====
 const EXAM = "2027-04-16";
 const CONTENT_END = "2027-01-31";
@@ -1263,14 +1323,14 @@ const clock = m => { const h=Math.floor(m/60)%24; return `${h%12||12}:${pad(Math
 const mins = m => m>=60 ? `${Math.floor(m/60)}h${Math.round(m%60)?` ${Math.round(m%60)}m`:""}` : `${Math.round(m)}m`;
 
 const DEF_SET = () => ({start:"2026-12-22", hDay:7, hEnd:6, lightDow:5, wake:"08:00", bed:"23:00",
-  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", deck:""});
+  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", uwTotal:3000, uwExtra:0});
 
 const FULLS = {"2027-01-16":"Blueprint full-length 1","2027-01-30":"Blueprint full-length 2","2027-02-13":"Blueprint full-length 3",
   "2027-02-20":"AAMC Sample Test","2027-02-27":"AAMC Practice Exam 1","2027-03-06":"AAMC Practice Exam 2","2027-03-13":"AAMC Practice Exam 3",
   "2027-03-20":"AAMC Practice Exam 4","2027-03-27":"AAMC Practice Exam 5","2027-04-03":"AAMC Practice Exam 6"};
 const HOLIDAYS = {"2026-12-25":"Christmas","2027-01-01":"New Year's Day"};
 const ONCE = {
-  "2026-12-22":[["reg","Confirm your April 16 seat","Check your AAMC registration. If you aren't registered, do it today.",15],["setup","Set up Anki","Pick a deck in the Anki tab and install it.",45]],
+  "2026-12-22":[["reg","Confirm your April 16 seat","Check your AAMC registration. If you aren't registered, do it today.",15],["setup","Set up Anki","Install MileDown and Mr. Pankow, then suspend every card.",45],["uwbuy","Buy UWorld","Get access that lasts through April 16.",15],["outline","Skim the AAMC outline","What's on the MCAT Exam? PDF. It is linked in the Content tab.",30]],
   "2026-12-24":[["diag","Re-read your diagnostic misses","Your 483 half-length: for each miss, note content, misread or reasoning. Log the big ones in Scores.",60]],
   "2027-01-18":[["buy","Get the AAMC Official Prep bundle","Practice exams, Section Banks and question packs. Check the Fee Assistance Program first.",15]]
 };
@@ -1339,6 +1399,19 @@ const STAGES = ["Not started","Learned","Practiced","Reviewed","Solid"];
 const GAP = [0,3,10,21,0]; // days until the next review after reaching each stage
 const stageOf = (S,id) => S.p.st[id] ? S.p.st[id].s : (S.p.lessons[id]?1:0);
 
+// ===== UWorld: whatever is left, spread over the days to Mar 31 =====
+const UW_END = "2027-03-31";
+const uwDone = (S,before) => Object.entries(S.p.done).reduce((a,[k,v])=> a + (k.endsWith("|uw") && (!before||k<before) ? +v||0 : 0), +S.p.set.uwExtra||0);
+const uwDay = d => !FULLS[d] && !FULLS[addD(d,-1)] && !HOLIDAYS[d];
+function uwTarget(iso,S,today){
+  if(iso<today) return +S.p.done[iso+"|uw"]||0;
+  if(iso>UW_END || !uwDay(iso)) return 0;
+  if(S.p.done[iso+"|uw"]) return +S.p.done[iso+"|uw"];
+  const left = +S.p.set.uwTotal - uwDone(S,today);
+  let days=0; for(let d=today>S.p.set.start?today:S.p.set.start; d<=UW_END; d=addD(d,1)) if(uwDay(d)) days++;
+  return left>0 && days ? Math.ceil(left/days) : 0;
+}
+
 // ===== The day's tasks =====
 function tasksFor(iso,S,plan,today){
   const set=S.p.set, out=[];
@@ -1365,7 +1438,7 @@ function tasksFor(iso,S,plan,today){
   }
   const past = iso<today;
   const lessons = past ? ORDER.filter(id=>S.p.lessons[id]===iso) : (plan[iso]||[]);
-  lessons.forEach(id=>add("L:"+id,SUBJ[LESSON[id].s].n,LESSON[id].t,"Notes, one video, recall cards, then Quiz me.",LESSON[id].s==="SKL"?30:75,{lesson:id}));
+  lessons.forEach(id=>add("L:"+id,SUBJ[LESSON[id].s].n,LESSON[id].t,`${readText(id)}. Then recall cards, Quiz me, and unsuspend this topic in Anki.`,LESSON[id].s==="SKL"&&!KAP[id]?30:75,{lesson:id}));
   // Reviews: everything overdue lands on today; future days show what falls due then.
   const due = Object.keys(S.p.st).filter(id=>{
     if(!LESSON[id]) return false;
@@ -1375,9 +1448,9 @@ function tasksFor(iso,S,plan,today){
   }).slice(0,6);
   due.forEach(id=>add("R:"+id,"Content review",`Review: ${LESSON[id].t}`,"Recall from memory first, then check the notes. Do a few questions.",20,{review:id}));
   add("cars","CARS","CARS: 3 passages + review","Say the author's main point before reading the questions.",50);
-  if(ph===1) add("q","Questions","15–20 questions on today's topics","Untimed. Read every explanation and log misses.",45);
-  else if(ph===2) add("q","Questions","One timed question block + review","UWorld or your qbank. Review takes longer than the block.",90);
-  else {
+  const uw = uwTarget(iso,S,today);
+  if(uw) add("uw","UWorld",`UWorld: ${uw} questions + review`, ph===1 ? "Untimed, on topics you've covered. Read every explanation and log misses." : "Timed. Review every question, right or wrong.", Math.round(uw*3.2), {n:uw});
+  if(ph===3){
     const sets=["Bio/Biochem Section Bank","Chem/Phys Section Bank","Psych/Soc Section Bank","AAMC question pack","AAMC CARS pack","Error log redo"];
     add("q","AAMC",sets[Math.max(0,diffD("2027-02-20",iso))%sets.length],"Timed, then review every question.",120);
   }
@@ -1386,7 +1459,7 @@ function tasksFor(iso,S,plan,today){
 
 // Mark which tasks don't fit in the day's study time.
 function fit(tasks,limit){
-  const rank = t => t.id==="anki"?0 : t.k==="Full-length"||t.id==="flrev"?1 : t.lesson?2 : t.review?3 : t.id==="cars"?4 : t.k==="Do once"||t.id==="setup"?5 : 6;
+  const rank = t => t.id==="anki"?0 : t.k==="Full-length"||t.id==="flrev"||t.k==="Do once"?1 : t.lesson?2 : t.review?3 : t.id==="cars"?3.2 : t.id==="uw"?3.5 : 6;
   let used=0;
   return tasks.map((t,i)=>[rank(t),i,t]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(([r,,t])=>{
     const extra = r>1 && used+t.m>limit+20;
@@ -1508,7 +1581,7 @@ function setDone(iso,t,v){
     if(v && st){ S.p.done[key]={s:st.s,next:st.next}; const s=Math.min(4,st.s+1); st.s=s; st.next=s<4?addD(todayIso(),S.p.conf[t.review]===1?Math.ceil(GAP[s]/2):GAP[s]):null; }
     else if(!v){ const prev=S.p.done[key]; if(st && prev && prev.s){ st.s=prev.s; st.next=prev.next; } delete S.p.done[key]; }
     else S.p.done[key]=1;
-  } else { if(v) S.p.done[key]=1; else delete S.p.done[key]; }
+  } else { if(v) S.p.done[key]=t.n||1; else delete S.p.done[key]; }
   save("p");
 }
 function setLesson(id,v){
@@ -1577,7 +1650,7 @@ function vToday(){
   <section class="tiles">
     <div class="tile"><span class="v">${Math.max(0,diffD(today,EXAM))}</span><span class="k">days until April 16</span></div>
     <div class="tile"><span class="v">${ORDER.length-left}<span class="muted" style="font-size:15px">/${ORDER.length}</span></span><span class="k">lessons learned</span></div>
-    <div class="tile"><span class="v">${streak()}</span><span class="k">day Anki streak</span></div>
+    <div class="tile"><span class="v">${uwDone(S)}<span class="muted" style="font-size:15px">/${+set.uwTotal}</span></span><span class="k">UWorld questions · ${streak()}-day Anki streak</span></div>
     <div class="tile"><span class="v">${lastFl?flTotal(lastFl):483}</span><span class="k">${lastFl?esc(lastFl.exam):"diagnostic, Nov 13"}</span></div>
   </section>
   ${iso===today && (extra.length||peak>3)?`<p class="wk-note">${extra.length?`Today's full plan is ${mins(total+extra.reduce((a,t)=>a+t.m,0))}, more than fits. The overflow is under "If you have time". `:""}${peak>3?`You're at ${peak} lessons on some days to finish content by ${fmtShort(CONTENT_END)}. Add study hours in Settings if that's too much.`:""}</p>`:""}
@@ -1706,11 +1779,17 @@ function vContent(){
     <section class="card">
       <div class="chips" role="group" aria-label="Filter by subject"><button class="chip" data-act="cf" data-v="all" aria-pressed="${courseFilter==="all"}">All</button>${subs.map(s=>`<button class="chip" data-act="cf" data-v="${s}" aria-pressed="${courseFilter===s}">${esc(SUBJ[s].n)}</button>`).join("")}</div>
       <div class="lessons">${ls.map(l=>`<div class="lrow" style="--sc:var(--s-${l.s})"><span class="stripe"></span>
-        <span class="lt"><a href="#lesson-${l.id}"><b>${esc(l.t)}</b></a><span class="small muted">${esc(SUBJ[l.s].n)}${S.p.st[l.id]&&S.p.st[l.id].next?" · review "+fmtShort(S.p.st[l.id].next):""}</span></span>
+        <span class="lt"><a href="#lesson-${l.id}"><b>${esc(l.t)}</b></a><span class="small muted">${esc(readText(l.id))}${S.p.st[l.id]&&S.p.st[l.id].next?" · review "+fmtShort(S.p.st[l.id].next):""}</span></span>
         <select class="in stage" data-act="stage" data-id="${l.id}" aria-label="Stage for ${esc(l.t)}">${STAGES.map((n,i)=>`<option value="${i}" ${stageOf(S,l.id)===i?"selected":""}>${n}</option>`).join("")}</select></div>`).join("")}</div>
     </section>
     <section class="card"><h3>Progress by subject</h3><div class="mastery">${bars}</div><p class="muted small">Darker green means a later stage. Already know something well from class? Set its stage here and the plan skips it.</p></section>
-  </div>`;
+  </div>
+  <section class="card">
+    <div class="card-h"><h2>AAMC outline</h2><a class="btn small" href="${AAMC_PDF}" target="_blank" rel="noopener">Official PDF</a></div>
+    <p class="muted small">Every content category on the exam and how many of its topics you've learned. The percentage is your Nov 13 diagnostic. Short titles: check the PDF for the exact wording and subtopics.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Category</th><th>Covers</th><th class="n">Learned</th></tr></thead><tbody>${OUTLINE.map(([c,t,ids],i)=>{ const list=ids.split(" "), n=list.filter(x=>stageOf(S,x)>0).length, fc=parseInt(c,10), head=i===0||parseInt(OUTLINE[i-1][0],10)!==fc;
+      return `${head?`<tr><th colspan="3">Foundational concept ${fc} · diagnostic ${DIAG_FC[fc]}%</th></tr>`:""}<tr><td class="num">${c}</td><td style="white-space:normal">${esc(t)}</td><td class="n" style="color:${n===list.length?"var(--good)":n?"var(--warn)":"var(--muted)"}">${n}/${list.length}</td></tr>`; }).join("")}</tbody></table></div>
+  </section>`;
 }
 
 // ===== Anki chooser =====
@@ -1741,7 +1820,7 @@ function vAnki(){
       <section class="card"><h3>Unsuspend today</h3>${topics.length?`<ul class="notes small">${topics.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="muted small">No new topics today. Just do your reviews.</p>`}</section>
       <section class="card"><h3>Set it up (once)</h3><ol class="steps">
         <li>Install Anki from <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">apps.ankiweb.net</a> and make a free AnkiWeb account to sync your phone.</li>
-        <li>Find the deck by name on r/AnkiMCAT or r/Mcat and import it.</li>
+        <li>Find MileDown and Mr. Pankow by name on r/AnkiMCAT or r/Mcat and import them.</li>
         <li>Select all cards in Browse and suspend them.</li>
         <li>After each lesson, unsuspend that topic's cards.</li>
         <li>Every day: reviews first, then new cards. Stop new cards around Mar 15.</li></ol></section>
@@ -1760,6 +1839,7 @@ function vSettings(){
   <div class="grid2 even">
     <section class="card"><h2>Study hours per day</h2><div class="f">${num("hDay","Weekday")}${num("hEnd","Weekend")}</div>
       <div class="f"><label class="fl" for="s-light">Half day<select class="in" id="s-light" data-act="set" data-k="lightDow">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((d,i)=>`<option value="${i}" ${+s.lightDow===i?"selected":""}>${d}</option>`).join("")}<option value="-1" ${+s.lightDow===-1?"selected":""}>None</option></select></label></div></section>
+    <section class="card"><h2>UWorld</h2><div class="f"><label class="fl" for="s-uwTotal">Questions in the bank<input class="in num" type="number" id="s-uwTotal" data-act="set" data-k="uwTotal" value="${+s.uwTotal}"></label><label class="fl" for="s-uwExtra">Done outside the checklist<input class="in num" type="number" id="s-uwExtra" data-act="set" data-k="uwExtra" value="${+s.uwExtra}"></label></div><p class="muted small">Check your real total inside UWorld. The daily number is what is left, spread to Mar 31.</p></section>
     <section class="card"><h2>Your day</h2><div class="f">${inp("wake","Wake up","time")}${inp("bed","Bed","time")}</div>
       <label class="fl" for="s-hab">Daily basics, one per line<textarea class="in" id="s-hab" data-act="set" data-k="habits">${esc(s.habits.join("\n"))}</textarea></label></section>
     <section class="card"><h2>How it works</h2><ul class="notes small">
@@ -1775,9 +1855,8 @@ function vLesson(id){
   const l = LESSON[id]; if(!l) return `<p>Lesson not found. <a href="#content">Back to Content</a></p>`;
   const done = !!S.p.lessons[id], conf = S.p.conf[id]||0;
   const yt = "https://www.youtube.com/results?search_query="+encodeURIComponent("Khan Academy MCAT "+l.t.replace(/[:,]/g," "));
-  const res = [`<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
-  if(SUBJ[l.s].book) res.push(`<li><a href="${SUBJ[l.s].book[1]}" target="_blank" rel="noopener">Read: ${esc(SUBJ[l.s].book[0])}</a> <span class="muted small">(free textbook; use the chapter on this topic)</span></li>`);
-  if(l.s==="PS") res.push(`<li>Read: the free Khan Academy Psych/Soc summary (the "300-page document"; search r/Mcat). <a href="https://openstax.org/details/books/introduction-sociology-3e" target="_blank" rel="noopener">OpenStax Sociology 3e</a> for sociology topics.</li>`);
+  const res = [`<li><b>Read: ${esc(readText(id))}</b>${chapters(id).length?` <span class="muted small">(${chapters(id).map(c=>esc(c.t)).join("; ")})</span>`:""}</li>`, `<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
+  if(l.s==="PS") res.push(`<li>You have no Kaplan P/S book, so use the free Khan Academy videos plus the Pankow cards.</li>`);
   if(id==="skl-cars") res.push(`<li><a href="https://jackwestin.com/" target="_blank" rel="noopener">Jack Westin</a>: a free CARS passage every day.</li>`);
   const qz = QZ[id]||{st:"idle"};
   return `
@@ -2005,7 +2084,7 @@ view.addEventListener("change",e=>{
     save("p"); render(); }
   else if(a==="set"){ const k=el.dataset.k; let v=el.value;
     if(k==="habits") v=v.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);
-    else if(el.type==="number"){ v=Math.min(12,Math.max(0,+v||0)); }
+    else if(el.type==="number"){ v=Math.min(k.startsWith("uw")?10000:12,Math.max(0,+v||0)); }
     else if((el.type==="date"||el.type==="time") && !v) return;
     S.p.set[k]=v; save("p"); softRender(); }
 });

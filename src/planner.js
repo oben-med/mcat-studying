@@ -15,14 +15,14 @@ const clock = m => { const h=Math.floor(m/60)%24; return `${h%12||12}:${pad(Math
 const mins = m => m>=60 ? `${Math.floor(m/60)}h${Math.round(m%60)?` ${Math.round(m%60)}m`:""}` : `${Math.round(m)}m`;
 
 const DEF_SET = () => ({start:"2026-12-22", hDay:7, hEnd:6, lightDow:5, wake:"08:00", bed:"23:00",
-  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", deck:""});
+  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", uwTotal:3000, uwExtra:0});
 
 const FULLS = {"2027-01-16":"Blueprint full-length 1","2027-01-30":"Blueprint full-length 2","2027-02-13":"Blueprint full-length 3",
   "2027-02-20":"AAMC Sample Test","2027-02-27":"AAMC Practice Exam 1","2027-03-06":"AAMC Practice Exam 2","2027-03-13":"AAMC Practice Exam 3",
   "2027-03-20":"AAMC Practice Exam 4","2027-03-27":"AAMC Practice Exam 5","2027-04-03":"AAMC Practice Exam 6"};
 const HOLIDAYS = {"2026-12-25":"Christmas","2027-01-01":"New Year's Day"};
 const ONCE = {
-  "2026-12-22":[["reg","Confirm your April 16 seat","Check your AAMC registration. If you aren't registered, do it today.",15],["setup","Set up Anki","Pick a deck in the Anki tab and install it.",45]],
+  "2026-12-22":[["reg","Confirm your April 16 seat","Check your AAMC registration. If you aren't registered, do it today.",15],["setup","Set up Anki","Install MileDown and Mr. Pankow, then suspend every card.",45],["uwbuy","Buy UWorld","Get access that lasts through April 16.",15],["outline","Skim the AAMC outline","What's on the MCAT Exam? PDF. It is linked in the Content tab.",30]],
   "2026-12-24":[["diag","Re-read your diagnostic misses","Your 483 half-length: for each miss, note content, misread or reasoning. Log the big ones in Scores.",60]],
   "2027-01-18":[["buy","Get the AAMC Official Prep bundle","Practice exams, Section Banks and question packs. Check the Fee Assistance Program first.",15]]
 };
@@ -91,6 +91,19 @@ const STAGES = ["Not started","Learned","Practiced","Reviewed","Solid"];
 const GAP = [0,3,10,21,0]; // days until the next review after reaching each stage
 const stageOf = (S,id) => S.p.st[id] ? S.p.st[id].s : (S.p.lessons[id]?1:0);
 
+// ===== UWorld: whatever is left, spread over the days to Mar 31 =====
+const UW_END = "2027-03-31";
+const uwDone = (S,before) => Object.entries(S.p.done).reduce((a,[k,v])=> a + (k.endsWith("|uw") && (!before||k<before) ? +v||0 : 0), +S.p.set.uwExtra||0);
+const uwDay = d => !FULLS[d] && !FULLS[addD(d,-1)] && !HOLIDAYS[d];
+function uwTarget(iso,S,today){
+  if(iso<today) return +S.p.done[iso+"|uw"]||0;
+  if(iso>UW_END || !uwDay(iso)) return 0;
+  if(S.p.done[iso+"|uw"]) return +S.p.done[iso+"|uw"];
+  const left = +S.p.set.uwTotal - uwDone(S,today);
+  let days=0; for(let d=today>S.p.set.start?today:S.p.set.start; d<=UW_END; d=addD(d,1)) if(uwDay(d)) days++;
+  return left>0 && days ? Math.ceil(left/days) : 0;
+}
+
 // ===== The day's tasks =====
 function tasksFor(iso,S,plan,today){
   const set=S.p.set, out=[];
@@ -117,7 +130,7 @@ function tasksFor(iso,S,plan,today){
   }
   const past = iso<today;
   const lessons = past ? ORDER.filter(id=>S.p.lessons[id]===iso) : (plan[iso]||[]);
-  lessons.forEach(id=>add("L:"+id,SUBJ[LESSON[id].s].n,LESSON[id].t,"Notes, one video, recall cards, then Quiz me.",LESSON[id].s==="SKL"?30:75,{lesson:id}));
+  lessons.forEach(id=>add("L:"+id,SUBJ[LESSON[id].s].n,LESSON[id].t,`${readText(id)}. Then recall cards, Quiz me, and unsuspend this topic in Anki.`,LESSON[id].s==="SKL"&&!KAP[id]?30:75,{lesson:id}));
   // Reviews: everything overdue lands on today; future days show what falls due then.
   const due = Object.keys(S.p.st).filter(id=>{
     if(!LESSON[id]) return false;
@@ -127,9 +140,9 @@ function tasksFor(iso,S,plan,today){
   }).slice(0,6);
   due.forEach(id=>add("R:"+id,"Content review",`Review: ${LESSON[id].t}`,"Recall from memory first, then check the notes. Do a few questions.",20,{review:id}));
   add("cars","CARS","CARS: 3 passages + review","Say the author's main point before reading the questions.",50);
-  if(ph===1) add("q","Questions","15–20 questions on today's topics","Untimed. Read every explanation and log misses.",45);
-  else if(ph===2) add("q","Questions","One timed question block + review","UWorld or your qbank. Review takes longer than the block.",90);
-  else {
+  const uw = uwTarget(iso,S,today);
+  if(uw) add("uw","UWorld",`UWorld: ${uw} questions + review`, ph===1 ? "Untimed, on topics you've covered. Read every explanation and log misses." : "Timed. Review every question, right or wrong.", Math.round(uw*3.2), {n:uw});
+  if(ph===3){
     const sets=["Bio/Biochem Section Bank","Chem/Phys Section Bank","Psych/Soc Section Bank","AAMC question pack","AAMC CARS pack","Error log redo"];
     add("q","AAMC",sets[Math.max(0,diffD("2027-02-20",iso))%sets.length],"Timed, then review every question.",120);
   }
@@ -138,7 +151,7 @@ function tasksFor(iso,S,plan,today){
 
 // Mark which tasks don't fit in the day's study time.
 function fit(tasks,limit){
-  const rank = t => t.id==="anki"?0 : t.k==="Full-length"||t.id==="flrev"?1 : t.lesson?2 : t.review?3 : t.id==="cars"?4 : t.k==="Do once"||t.id==="setup"?5 : 6;
+  const rank = t => t.id==="anki"?0 : t.k==="Full-length"||t.id==="flrev"||t.k==="Do once"?1 : t.lesson?2 : t.review?3 : t.id==="cars"?3.2 : t.id==="uw"?3.5 : 6;
   let used=0;
   return tasks.map((t,i)=>[rank(t),i,t]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(([r,,t])=>{
     const extra = r>1 && used+t.m>limit+20;

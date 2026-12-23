@@ -88,7 +88,7 @@ function setDone(iso,t,v){
     if(v && st){ S.p.done[key]={s:st.s,next:st.next}; const s=Math.min(4,st.s+1); st.s=s; st.next=s<4?addD(todayIso(),S.p.conf[t.review]===1?Math.ceil(GAP[s]/2):GAP[s]):null; }
     else if(!v){ const prev=S.p.done[key]; if(st && prev && prev.s){ st.s=prev.s; st.next=prev.next; } delete S.p.done[key]; }
     else S.p.done[key]=1;
-  } else { if(v) S.p.done[key]=1; else delete S.p.done[key]; }
+  } else { if(v) S.p.done[key]=t.n||1; else delete S.p.done[key]; }
   save("p");
 }
 function setLesson(id,v){
@@ -157,7 +157,7 @@ function vToday(){
   <section class="tiles">
     <div class="tile"><span class="v">${Math.max(0,diffD(today,EXAM))}</span><span class="k">days until April 16</span></div>
     <div class="tile"><span class="v">${ORDER.length-left}<span class="muted" style="font-size:15px">/${ORDER.length}</span></span><span class="k">lessons learned</span></div>
-    <div class="tile"><span class="v">${streak()}</span><span class="k">day Anki streak</span></div>
+    <div class="tile"><span class="v">${uwDone(S)}<span class="muted" style="font-size:15px">/${+set.uwTotal}</span></span><span class="k">UWorld questions · ${streak()}-day Anki streak</span></div>
     <div class="tile"><span class="v">${lastFl?flTotal(lastFl):483}</span><span class="k">${lastFl?esc(lastFl.exam):"diagnostic, Nov 13"}</span></div>
   </section>
   ${iso===today && (extra.length||peak>3)?`<p class="wk-note">${extra.length?`Today's full plan is ${mins(total+extra.reduce((a,t)=>a+t.m,0))}, more than fits. The overflow is under "If you have time". `:""}${peak>3?`You're at ${peak} lessons on some days to finish content by ${fmtShort(CONTENT_END)}. Add study hours in Settings if that's too much.`:""}</p>`:""}
@@ -286,11 +286,17 @@ function vContent(){
     <section class="card">
       <div class="chips" role="group" aria-label="Filter by subject"><button class="chip" data-act="cf" data-v="all" aria-pressed="${courseFilter==="all"}">All</button>${subs.map(s=>`<button class="chip" data-act="cf" data-v="${s}" aria-pressed="${courseFilter===s}">${esc(SUBJ[s].n)}</button>`).join("")}</div>
       <div class="lessons">${ls.map(l=>`<div class="lrow" style="--sc:var(--s-${l.s})"><span class="stripe"></span>
-        <span class="lt"><a href="#lesson-${l.id}"><b>${esc(l.t)}</b></a><span class="small muted">${esc(SUBJ[l.s].n)}${S.p.st[l.id]&&S.p.st[l.id].next?" · review "+fmtShort(S.p.st[l.id].next):""}</span></span>
+        <span class="lt"><a href="#lesson-${l.id}"><b>${esc(l.t)}</b></a><span class="small muted">${esc(readText(l.id))}${S.p.st[l.id]&&S.p.st[l.id].next?" · review "+fmtShort(S.p.st[l.id].next):""}</span></span>
         <select class="in stage" data-act="stage" data-id="${l.id}" aria-label="Stage for ${esc(l.t)}">${STAGES.map((n,i)=>`<option value="${i}" ${stageOf(S,l.id)===i?"selected":""}>${n}</option>`).join("")}</select></div>`).join("")}</div>
     </section>
     <section class="card"><h3>Progress by subject</h3><div class="mastery">${bars}</div><p class="muted small">Darker green means a later stage. Already know something well from class? Set its stage here and the plan skips it.</p></section>
-  </div>`;
+  </div>
+  <section class="card">
+    <div class="card-h"><h2>AAMC outline</h2><a class="btn small" href="${AAMC_PDF}" target="_blank" rel="noopener">Official PDF</a></div>
+    <p class="muted small">Every content category on the exam and how many of its topics you've learned. The percentage is your Nov 13 diagnostic. Short titles: check the PDF for the exact wording and subtopics.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Category</th><th>Covers</th><th class="n">Learned</th></tr></thead><tbody>${OUTLINE.map(([c,t,ids],i)=>{ const list=ids.split(" "), n=list.filter(x=>stageOf(S,x)>0).length, fc=parseInt(c,10), head=i===0||parseInt(OUTLINE[i-1][0],10)!==fc;
+      return `${head?`<tr><th colspan="3">Foundational concept ${fc} · diagnostic ${DIAG_FC[fc]}%</th></tr>`:""}<tr><td class="num">${c}</td><td style="white-space:normal">${esc(t)}</td><td class="n" style="color:${n===list.length?"var(--good)":n?"var(--warn)":"var(--muted)"}">${n}/${list.length}</td></tr>`; }).join("")}</tbody></table></div>
+  </section>`;
 }
 
 // ===== Anki chooser =====
@@ -321,7 +327,7 @@ function vAnki(){
       <section class="card"><h3>Unsuspend today</h3>${topics.length?`<ul class="notes small">${topics.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="muted small">No new topics today. Just do your reviews.</p>`}</section>
       <section class="card"><h3>Set it up (once)</h3><ol class="steps">
         <li>Install Anki from <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">apps.ankiweb.net</a> and make a free AnkiWeb account to sync your phone.</li>
-        <li>Find the deck by name on r/AnkiMCAT or r/Mcat and import it.</li>
+        <li>Find MileDown and Mr. Pankow by name on r/AnkiMCAT or r/Mcat and import them.</li>
         <li>Select all cards in Browse and suspend them.</li>
         <li>After each lesson, unsuspend that topic's cards.</li>
         <li>Every day: reviews first, then new cards. Stop new cards around Mar 15.</li></ol></section>
@@ -340,6 +346,7 @@ function vSettings(){
   <div class="grid2 even">
     <section class="card"><h2>Study hours per day</h2><div class="f">${num("hDay","Weekday")}${num("hEnd","Weekend")}</div>
       <div class="f"><label class="fl" for="s-light">Half day<select class="in" id="s-light" data-act="set" data-k="lightDow">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((d,i)=>`<option value="${i}" ${+s.lightDow===i?"selected":""}>${d}</option>`).join("")}<option value="-1" ${+s.lightDow===-1?"selected":""}>None</option></select></label></div></section>
+    <section class="card"><h2>UWorld</h2><div class="f"><label class="fl" for="s-uwTotal">Questions in the bank<input class="in num" type="number" id="s-uwTotal" data-act="set" data-k="uwTotal" value="${+s.uwTotal}"></label><label class="fl" for="s-uwExtra">Done outside the checklist<input class="in num" type="number" id="s-uwExtra" data-act="set" data-k="uwExtra" value="${+s.uwExtra}"></label></div><p class="muted small">Check your real total inside UWorld. The daily number is what is left, spread to Mar 31.</p></section>
     <section class="card"><h2>Your day</h2><div class="f">${inp("wake","Wake up","time")}${inp("bed","Bed","time")}</div>
       <label class="fl" for="s-hab">Daily basics, one per line<textarea class="in" id="s-hab" data-act="set" data-k="habits">${esc(s.habits.join("\n"))}</textarea></label></section>
     <section class="card"><h2>How it works</h2><ul class="notes small">
@@ -355,9 +362,8 @@ function vLesson(id){
   const l = LESSON[id]; if(!l) return `<p>Lesson not found. <a href="#content">Back to Content</a></p>`;
   const done = !!S.p.lessons[id], conf = S.p.conf[id]||0;
   const yt = "https://www.youtube.com/results?search_query="+encodeURIComponent("Khan Academy MCAT "+l.t.replace(/[:,]/g," "));
-  const res = [`<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
-  if(SUBJ[l.s].book) res.push(`<li><a href="${SUBJ[l.s].book[1]}" target="_blank" rel="noopener">Read: ${esc(SUBJ[l.s].book[0])}</a> <span class="muted small">(free textbook; use the chapter on this topic)</span></li>`);
-  if(l.s==="PS") res.push(`<li>Read: the free Khan Academy Psych/Soc summary (the "300-page document"; search r/Mcat). <a href="https://openstax.org/details/books/introduction-sociology-3e" target="_blank" rel="noopener">OpenStax Sociology 3e</a> for sociology topics.</li>`);
+  const res = [`<li><b>Read: ${esc(readText(id))}</b>${chapters(id).length?` <span class="muted small">(${chapters(id).map(c=>esc(c.t)).join("; ")})</span>`:""}</li>`, `<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
+  if(l.s==="PS") res.push(`<li>You have no Kaplan P/S book, so use the free Khan Academy videos plus the Pankow cards.</li>`);
   if(id==="skl-cars") res.push(`<li><a href="https://jackwestin.com/" target="_blank" rel="noopener">Jack Westin</a>: a free CARS passage every day.</li>`);
   const qz = QZ[id]||{st:"idle"};
   return `
@@ -585,7 +591,7 @@ view.addEventListener("change",e=>{
     save("p"); render(); }
   else if(a==="set"){ const k=el.dataset.k; let v=el.value;
     if(k==="habits") v=v.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);
-    else if(el.type==="number"){ v=Math.min(12,Math.max(0,+v||0)); }
+    else if(el.type==="number"){ v=Math.min(k.startsWith("uw")?10000:12,Math.max(0,+v||0)); }
     else if((el.type==="date"||el.type==="time") && !v) return;
     S.p.set[k]=v; save("p"); softRender(); }
 });
