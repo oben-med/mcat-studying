@@ -1,6 +1,6 @@
 // ===== Dates (all as YYYY-MM-DD strings) =====
 const EXAM = "2027-04-16";
-const CONTENT_END = "2027-02-14";
+const CONTENT_END = "2027-01-31";
 const pad = n => String(n).padStart(2,"0");
 const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const dateOf = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
@@ -14,8 +14,8 @@ const toMin = t => { const [h,m]=String(t).split(":").map(Number); return h*60+(
 const clock = m => { const h=Math.floor(m/60)%24; return `${h%12||12}:${pad(Math.round(m%60))}${h<12?"a":"p"}`; };
 const mins = m => m>=60 ? `${Math.floor(m/60)}h${Math.round(m%60)?` ${Math.round(m%60)}m`:""}` : `${Math.round(m)}m`;
 
-const DEF_SET = () => ({start:"2026-12-22", breakEnd:"2027-01-17", hBreak:7, hDay:3, hEnd:6, lightDow:5, wake:"08:00", bed:"23:00",
-  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:60, ankiStyle:"short", deck:""});
+const DEF_SET = () => ({start:"2026-12-22", hDay:7, hEnd:6, lightDow:5, wake:"08:00", bed:"23:00",
+  habits:["Sleep 8 hours","Move for 30 minutes","Eat real meals"], ankiMin:90, ankiStyle:"short", deck:""});
 
 const FULLS = {"2027-01-16":"Blueprint full-length 1","2027-01-30":"Blueprint full-length 2","2027-02-13":"Blueprint full-length 3",
   "2027-02-20":"AAMC Sample Test","2027-02-27":"AAMC Practice Exam 1","2027-03-06":"AAMC Practice Exam 2","2027-03-13":"AAMC Practice Exam 3",
@@ -26,7 +26,7 @@ const ONCE = {
   "2026-12-24":[["diag","Re-read your diagnostic misses","Your 483 half-length: for each miss, note content, misread or reasoning. Log the big ones in Scores.",60]],
   "2027-01-18":[["buy","Get the AAMC Official Prep bundle","Practice exams, Section Banks and question packs. Check the Fee Assistance Program first.",15]]
 };
-const phaseOf = (iso,set) => iso<=set.breakEnd ? {n:"Content sprint",k:1}
+const phaseOf = iso => iso<=CONTENT_END ? {n:"Content sprint",k:1}
   : iso<="2027-02-19" ? {n:"Finish content + practice",k:2}
   : iso<="2027-04-10" ? {n:"AAMC material",k:3}
   : iso<EXAM ? {n:"Taper",k:4} : {n:"Test day",k:4};
@@ -41,7 +41,7 @@ function occurs(ev,iso){
 const eventsOn = (iso,events) => events.filter(e=>occurs(e,iso)).sort((a,b)=>String(a.start||"").localeCompare(String(b.start||"")));
 function targetHours(iso,set){
   const wknd = dowOf(iso)===0||dowOf(iso)===6;
-  let h = iso<=set.breakEnd ? +set.hBreak : wknd ? +set.hEnd : +set.hDay;
+  let h = wknd ? +set.hEnd : +set.hDay;
   if(dowOf(iso)===+set.lightDow) h/=2;
   return h;
 }
@@ -96,7 +96,7 @@ function tasksFor(iso,S,plan,today){
   const set=S.p.set, out=[];
   if(iso<set.start || iso>EXAM) return out;
   const add=(id,k,t,d,m,x)=>out.push(Object.assign({id,k,t,d,m},x||{}));
-  const brk = iso<=set.breakEnd, ph=phaseOf(iso,set).k;
+  const ph=phaseOf(iso).k;
   const anki = () => add("anki","Anki","Anki: all reviews, then new cards","Reviews first. New cards only from topics you've learned.",+set.ankiMin);
   if(iso===EXAM){ add("exam","Exam","MCAT test day","Eat breakfast, arrive early, take every break.",0); return out; }
   if(iso===addD(EXAM,-1)){ add("rest","Rest","No studying","Pack your ID and snacks. Sleep on your test-day schedule.",0); return out; }
@@ -126,7 +126,7 @@ function tasksFor(iso,S,plan,today){
     return n && (iso===today ? n<=iso : iso>today && n===iso);
   }).slice(0,6);
   due.forEach(id=>add("R:"+id,"Content review",`Review: ${LESSON[id].t}`,"Recall from memory first, then check the notes. Do a few questions.",20,{review:id}));
-  add("cars","CARS",`CARS: ${brk?3:2} passages + review`,"Say the author's main point before reading the questions.",brk?50:35);
+  add("cars","CARS","CARS: 3 passages + review","Say the author's main point before reading the questions.",50);
   if(ph===1) add("q","Questions","15–20 questions on today's topics","Untimed. Read every explanation and log misses.",45);
   else if(ph===2) add("q","Questions","One timed question block + review","UWorld or your qbank. Review takes longer than the block.",90);
   else {

@@ -150,7 +150,7 @@ function vToday(){
   const need=main.concat(extra).filter(t=>t.lesson).length;
   return `
   <section class="hero">
-    <div class="hero-l"><span class="eyebrow">${iso===today?"Today":iso<today?"Past day":"Coming up"} · ${esc(phaseOf(iso,set).n)}</span>
+    <div class="hero-l"><span class="eyebrow">${iso===today?"Today":iso<today?"Past day":"Coming up"} · ${esc(phaseOf(iso).n)}</span>
       <h1>${esc(fmtLong(iso))}</h1><p class="muted">About ${mins(budget(iso,set,S.f.events))} of study time fits this day.</p></div>
     <div class="row"><button class="btn" data-act="day" data-d="-1" aria-label="Previous day">← Prev</button><button class="btn" data-act="day" data-d="0">Today</button><button class="btn" data-act="day" data-d="1" aria-label="Next day">Next →</button></div>
   </section>
@@ -338,8 +338,8 @@ function vSettings(){
   return `
   <section class="hero"><div class="hero-l"><span class="eyebrow">Make it yours</span><h1>Settings</h1><p class="muted">The whole plan recalculates when you change these.</p></div></section>
   <div class="grid2 even">
-    <section class="card"><h2>Study hours per day</h2><div class="f">${num("hBreak","Winter break")}${num("hDay","School weekday")}${num("hEnd","School weekend")}</div>
-      <div class="f">${inp("breakEnd","Break ends","date")}<label class="fl" for="s-light">Half day<select class="in" id="s-light" data-act="set" data-k="lightDow">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((d,i)=>`<option value="${i}" ${+s.lightDow===i?"selected":""}>${d}</option>`).join("")}<option value="-1" ${+s.lightDow===-1?"selected":""}>None</option></select></label></div></section>
+    <section class="card"><h2>Study hours per day</h2><div class="f">${num("hDay","Weekday")}${num("hEnd","Weekend")}</div>
+      <div class="f"><label class="fl" for="s-light">Half day<select class="in" id="s-light" data-act="set" data-k="lightDow">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((d,i)=>`<option value="${i}" ${+s.lightDow===i?"selected":""}>${d}</option>`).join("")}<option value="-1" ${+s.lightDow===-1?"selected":""}>None</option></select></label></div></section>
     <section class="card"><h2>Your day</h2><div class="f">${inp("wake","Wake up","time")}${inp("bed","Bed","time")}</div>
       <label class="fl" for="s-hab">Daily basics, one per line<textarea class="in" id="s-hab" data-act="set" data-k="habits">${esc(s.habits.join("\n"))}</textarea></label></section>
     <section class="card"><h2>How it works</h2><ul class="notes small">
