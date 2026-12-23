@@ -15,7 +15,7 @@ function L(id,s,t,n,c){LESSONS.push({id,s,t,n,c});}
 L("skl-start","SKL","Start here: how the MCAT works and how to stop cramming",[
 "4 sections: Chem/Phys (59 Q, 95 min), CARS (53 Q, 90 min), Bio/Biochem (59 Q, 95 min), Psych/Soc (59 Q, 95 min). About 7.5 hours including breaks.",
 "Each section is scored 118–132; the total is 472–528. A 520 means averaging 130 per section, roughly the top 1–2% of test takers.",
-"Biochem is the highest-yield subject: about 25% of Bio/Biochem AND about 25% of Chem/Phys. That's why this course starts with it while you're taking the class.",
+"Biochem is the highest-yield subject: about 25% of Bio/Biochem AND about 25% of Chem/Phys. That's why your plan starts with it.",
 "Cramming works for a midterm because the test is next week. The MCAT tests 6+ courses at once, months after you learned them. Memory you don't retrieve fades within days.",
 "The fix is spaced retrieval: learn it once, then re-test yourself on a schedule. Every lesson here adds flashcards to your Review deck, and the deck brings them back right before you'd forget.",
 "Rule 1: never skip reviews (30–45 min a day, even on light days). Rule 2: test yourself before you feel ready. Rule 3: every missed question goes in the Error Log with WHY you missed it.",
@@ -995,35 +995,3 @@ L("bio-repro","BIO","Reproductive system",[
 const LESSON = Object.fromEntries(LESSONS.map(l=>[l.id,l]));
 
 // ===== 24-week plan (Sun → Sat). Codes: lesson ids or special tasks. =====
-const PHASES = {
-  1:{n:"Learn", d:"Content foundations. Biochem first while you're in the class, then gen chem, P/S, physics and orgo."},
-  2:{n:"Learn + apply", d:"Finish biology, start UWorld, and do a second pass on weak subjects."},
-  3:{n:"Test and fix", d:"An AAMC full-length nearly every Saturday. Deep review on Sundays. UWorld and AAMC packs during the week."},
-  4:{n:"Peak", d:"Fix the last weak spots, then taper so you walk in rested."}
-};
-const WEEKS = [
- {p:1,t:"Orientation + Biochem I: amino acids, proteins, enzymes",d:[["skl-start","SETUP"],["bc-aa"],["bc-protein"],["bc-enz"],["bc-enzreg"],["skl-cars"],["DIAG"]]},
- {p:1,t:"Biochem II: metabolism",d:[["RESET"],["bc-carb"],["bc-glyc"],["bc-tca"],["bc-etc"],["bc-lipid"],["bc-integ","bc-memb"]]},
- {p:1,t:"Biochem III: molecular biology and lab techniques",d:[["RESET"],["bc-dna"],["bc-txn"],["bc-tln"],["bc-genereg"],["bc-biotech"],["bc-lab","skl-math"]]},
- {p:1,t:"Gen Chem I: atoms, bonds, thermo, kinetics",note:"Thanksgiving on Thursday: flashcards only.",d:[["RESET"],["gc-atom"],["gc-period"],["gc-bond"],["HOL:Thanksgiving"],["gc-stoich"],["gc-thermo","gc-kin"]]},
- {p:1,t:"Gen Chem II: equilibrium, acids, solutions, electrochem",d:[["RESET"],["gc-eq"],["gc-acid"],["gc-buffer"],["gc-sol"],["gc-electro"],["gc-gas","MIXQ:GC"]]},
- {p:1,t:"Psych/Soc I (finals week, light load)",note:"I assumed your finals fall in these two weeks. The load is light: one P/S reading lesson per weekday plus flashcards. Protect your grades first. Anything you miss shows up in Catch-up on the Today tab.",d:[["RESET"],["ps-sense"],["ps-percept"],["ps-cog"],["ps-memory"],["ps-learn"],["LIGHT"]]},
- {p:1,t:"Psych/Soc II (finals week, light load)",note:"Still finals. Flashcards daily, keep it light.",d:[["RESET"],["ps-emotion"],["ps-motiv"],["ps-disorder"],["ps-identity"],["ps-socpsych"],["LIGHT"]]},
- {p:1,t:"Physics I: mechanics, fluids, thermo (winter break)",note:"Winter break: your biggest study weeks. Christmas Day is flashcards only.",d:[["RESET"],["phy-kin"],["phy-force"],["phy-energy"],["phy-fluid"],["HOL:Christmas"],["phy-thermo","phy-estat"]]},
- {p:1,t:"Physics II: electricity, waves, optics, nuclear",note:"New Year's Day is flashcards only.",d:[["RESET"],["phy-circ"],["phy-mag"],["phy-wave"],["phy-optics"],["HOL:New Year's Day"],["phy-nuc","MIXQ:PHY"]]},
- {p:1,t:"Organic chemistry + sociology",d:[["RESET"],["oc-name"],["oc-stereo"],["oc-mech"],["oc-carbonyl"],["oc-acid"],["oc-spec","ps-socstruct"]]},
- {p:2,t:"Biology I: cells, genetics, evolution, micro",note:"UWorld starts this week. Buy it so access runs through April 17.",d:[["RESET","UWSETUP"],["bio-cell"],["bio-divide"],["bio-gen"],["bio-evo"],["bio-micro"],["bio-embryo","ps-inequal"]]},
- {p:2,t:"Biology II: organ systems",d:[["RESET"],["bio-nerve"],["bio-endo"],["bio-cardio"],["bio-resp"],["bio-immune"],["bio-renal","bio-digest"]]},
- {p:2,t:"Biology III + research skills",note:"Buy the AAMC Official Prep bundle (or the parts you can afford) before Saturday. Question packs start now.",d:[["RESET"],["bio-musc"],["bio-repro"],["skl-stats"],["skl-design"],["PASS:weak"],["QP:Biology Question Pack Vol 1"]]},
- {p:2,t:"Second pass: every subject",d:[["RESET"],["PASS:BC"],["PASS:GC"],["PASS:PHY"],["PASS:OC"],["PASS:PS"],["QP:Chemistry Question Pack"]]},
- {p:3,t:"Practice ramp-up + first AAMC exam",d:[["RESET","skl-fl"],["QP:Physics Question Pack"],["QP:CARS Question Pack Vol 1"],["PASS:weak"],["QP:Biology Question Pack Vol 2"],["LIGHT"],["FL:AAMC Sample Test (unscored)"]]},
- {p:3,t:"Full-length #1",d:[["FLREV:Sample Test"],["PRAC"],["PRAC","QP:CARS Question Pack Vol 2"],["PRAC"],["PASS:weak"],["LIGHT"],["FL:AAMC Practice Exam 1"]]},
- {p:3,t:"Full-length #2",d:[["FLREV:Practice Exam 1"],["PRAC"],["PRAC"],["PASS:weak"],["PRAC"],["LIGHT"],["FL:AAMC Practice Exam 2"]]},
- {p:3,t:"Full-length #3",d:[["FLREV:Practice Exam 2"],["PRAC"],["PRAC"],["PASS:weak"],["PRAC"],["LIGHT"],["FL:AAMC Practice Exam 3"]]},
- {p:3,t:"Full-length #4",d:[["FLREV:Practice Exam 3"],["PRAC"],["PRAC"],["PASS:weak"],["PRAC"],["LIGHT"],["FL:AAMC Practice Exam 4"]]},
- {p:3,t:"Full-length #5",d:[["FLREV:Practice Exam 4"],["PRAC"],["PRAC"],["PASS:weak"],["PRAC"],["LIGHT"],["FL:AAMC Practice Exam 5"]]},
- {p:3,t:"Section Bank week (no full-length)",note:"A break from full-lengths. The Section Bank is the hardest AAMC material. Expect lower percentages; that's normal.",d:[["FLREV:Practice Exam 5"],["SB:Section Bank Vol 1: Bio/Biochem"],["SB:Section Bank Vol 1: Chem/Phys"],["SB:Section Bank Vol 1: Psych/Soc"],["PASS:weak"],["PRAC"],["SB:Section Bank Vol 1: mixed timed set"]]},
- {p:3,t:"Full-length #6 (last full-length)",d:[["RESET"],["SB:Section Bank Vol 2: Bio/Biochem"],["SB:Section Bank Vol 2: Chem/Phys"],["PRAC"],["PASS:weak"],["LIGHT"],["FL:AAMC Practice Exam 6"]]},
- {p:4,t:"Final fixes",d:[["FLREV:Practice Exam 6"],["PASS:weak"],["PRAC"],["PASS:weak"],["PRAC"],["REDO"],["SHEETS"]]},
- {p:4,t:"Taper and test day",note:"No new material this week. Sleep matters more than one more set of questions.",d:[["RESET"],["HY:Equations: physics and gen chem formulas + 1 timed CARS set"],["HY:Psych/Soc terms blitz + 1 timed CARS set"],["HY:Amino acids, enzymes and metabolism + 3 CARS passages"],["LOGI"],["REST"],["EXAM"]]}
-];

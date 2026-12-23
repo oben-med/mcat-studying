@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Road to 520</title>
+<meta name="claude:search" content="A personal MCAT study planner with a daily schedule, calendar, to-dos, content review stages, an Anki deck chooser, score tracking and a tutor. Add your own events and study blocks fit around them.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -197,6 +198,30 @@ td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-
 .msg.a{align-self:flex-start;background:var(--sunk)}
 .guide p+p{margin-top:8px}
 .guide ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.tiles.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:700px){.tiles.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tl{display:flex;flex-direction:column;gap:5px}
+.slot{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:7px 10px;border-radius:7px;font-size:13.5px;border-left:3px solid var(--accent);background:var(--accent-soft)}
+.slot.event{border-color:var(--hi);background:var(--warn-soft)}
+.slot.meal{border-color:var(--line);background:var(--sunk);color:var(--muted)}
+.slot .num{font-size:12px;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dow{font-size:11px;font-weight:600;color:var(--muted);text-align:center}
+.cell{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:78px;padding:5px;border:1px solid var(--line);border-radius:7px;background:var(--surface);cursor:pointer;text-align:left;overflow:hidden;min-width:0;font-size:11px}
+.cell.out{opacity:.45}
+.cell.today{border-color:var(--accent);border-width:2px}
+.cell[aria-pressed="true"]{background:var(--accent-soft)}
+.cell .ev,.cell .tg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px;padding:0 4px}
+.cell .ev{background:var(--warn-soft)}
+.cell .tg{color:var(--muted)}
+.cell .tg.fl{background:var(--accent);color:var(--accent-ink)}
+.cell .tg.exam{background:var(--bad);color:#fff}
+@media (max-width:600px){.cell{min-height:56px;padding:3px;font-size:9px}}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.lrow select.stage{width:130px}
+.lrow .lt a{text-decoration:none;color:inherit}
+.card.pick{border-color:var(--accent);border-width:2px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
@@ -206,17 +231,17 @@ td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-
 <header class="top">
   <div class="top-in">
     <div class="brand">
-      <div class="logo"><b>Road to 520</b><span>MCAT · Apr 17, 2027</span></div>
+      <div class="logo"><b>Road to 520</b><span>MCAT · Apr 16, 2027</span></div>
       <div class="count"><span><strong id="daysLeft">–</strong> days left</span><span id="sync" class="pill wait"><i></i>Connecting…</span></div>
     </div>
     <nav class="tabs" id="tabs">
       <a href="#today">Today</a>
-      <a href="#plan">Plan</a>
-      <a href="#course">Course</a>
-      <a href="#review">Review<span class="badge" id="dueBadge" hidden></span></a>
+      <a href="#calendar">Calendar</a>
+      <a href="#content">Content</a>
+      <a href="#anki">Anki</a>
       <a href="#scores">Scores</a>
       <a href="#tutor">Tutor</a>
-      <a href="#guide">How it works</a>
+      <a href="#settings">Settings</a>
     </nav>
   </div>
 </header>

@@ -1,102 +1,17 @@
-// ===== Dates =====
-const START = new Date(2026,10,1); // Sun Nov 1, 2026
-const NDAYS = 168;                  // through Sat Apr 17, 2027
-const EXAM_IDX = NDAYS-1;
-const DAY = 864e5;
-const pad = n => String(n).padStart(2,"0");
-const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const dateOf = i => new Date(2026,10,1+i);
-const idxOfDate = d => Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate()) - START)/DAY);
-const todayIdx = () => idxOfDate(new Date());
-const todayIso = () => isoOf(new Date());
-const addDaysIso = (n) => { const d=new Date(); d.setDate(d.getDate()+n); return isoOf(d); };
-const fmtLong = new Intl.DateTimeFormat("en-US",{weekday:"long",month:"short",day:"numeric"});
-const fmtShort = new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric"});
-const fmtDow = new Intl.DateTimeFormat("en-US",{weekday:"short",month:"short",day:"numeric"});
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-
-// ===== Task builder =====
-const LESSON_DAY = {};
-WEEKS.forEach((w,wi)=>w.d.forEach((codes,dow)=>codes.forEach(c=>{ if(LESSON[c]) LESSON_DAY[c]=wi*7+dow; })));
-
-function special(code){
-  const k = code.split(":")[0], arg = code.slice(k.length+1);
-  switch(k){
-    case "SETUP": return {t:"Set up your study tools",d:"Bookmark this page on your phone and laptop (sign in to Claude on both and your progress follows you). Optional: install Anki (free on desktop, Android and AnkiWeb) and download a free MCAT deck such as MileDown's (search r/Mcat) for extra volume.",m:30,k:"Setup"};
-    case "DIAG": return {t:"Diagnostic test",d:"Take a free diagnostic cold. Blueprint offers a free half-length; any free full-length works. Don't use your AAMC exams yet. Don't study for it: it's a baseline, not a verdict. Log it in Scores.",m:240,k:"Test"};
-    case "RESET": return {t:"Weekly reset",d:"Rate your confidence on last week's lessons (Course tab), skim your Error Log, use Quiz me on your 2 weakest lessons, then look over this week in the Plan.",m:75,k:"Review"};
-    case "HOL": return {t:`${arg}: flashcards only`,d:"Keep the streak alive, then enjoy the day.",m:0,k:"Rest"};
-    case "LIGHT": return {t:"Light day: catch up or rest",d:"Clear anything in Catch-up on the Today tab. If you're caught up, rest. Full-length tomorrow means early bedtime.",m:0,k:"Rest"};
-    case "MIXQ": return {t:`Mixed quiz: ${SUBJ[arg].n}`,d:`Course tab → filter to ${SUBJ[arg].n} → use Quiz me on the 3 lessons you rated lowest. Every miss goes in the Error Log.`,m:60,k:"Quiz"};
-    case "UWSETUP": return {t:"Start UWorld",d:"Activate UWorld MCAT so access runs through Apr 17. Use timed, subject-specific blocks. Read every explanation, including for questions you got right.",m:20,k:"Setup"};
-    case "PASS":
-      if(arg==="weak") return {t:"Second pass: your 3 weakest lessons",d:"Course tab → sort by confidence. For each red or yellow lesson: reread the notes, watch one video, redo the recall cards, Quiz me, then re-rate it.",m:120,k:"Fix"};
-      return {t:`Second pass: ${SUBJ[arg].n}`,d:`For every ${SUBJ[arg].n} lesson rated red or yellow (or never rated): reread the notes, watch one video, Quiz me, re-rate. Green lessons get a 5-minute skim.`,m:150,k:"Fix",subj:arg};
-    case "QP": return {t:`AAMC ${arg}`,d:"Timed, about 1.5 min per question. Then review every question, log your misses in the Error Log and your score in Scores → Question bank.",m:180,k:"AAMC"};
-    case "SB": return {t:`AAMC ${arg}`,d:"Timed sets. Section Bank is hard, so 60–70% is a good result. Review everything and log misses.",m:150,k:"AAMC"};
-    case "FL": return {t:arg,d:(arg.includes("Sample")?"It reports percent correct instead of scaled scores, so log it as a note in the Error Log review. ":"")+"Start at your real test time, official breaks only (10 / 30 / 10 min), phone in another room. Log section scores in Scores.",m:450,k:"Full-length"};
-    case "FLREV": return {t:`Review: ${arg}`,d:"Every question, right or wrong. Classify each miss (content, misread, reasoning, timing) in the Error Log. Turn content gaps into flashcards.",m:300,k:"Review"};
-    case "PRAC": return {t:"UWorld: 2 timed blocks + full review",d:"Pick your two weakest subjects (Scores → Question bank shows them). Read every explanation; log misses and your % in Scores.",m:180,k:"UWorld"};
-    case "REDO": return {t:"Redo every AAMC question you missed",d:"Full-lengths, Section Bank and question packs: the closest thing to the real test. Can you explain each answer now?",m:180,k:"AAMC"};
-    case "SHEETS": return {t:"Build your one-page review sheets",d:"Equations, amino acids, metabolism map, and the P/S terms you keep missing. Pull from the Course notes and your Error Log.",m:180,k:"Review"};
-    case "HY": return {t:`High-yield review: ${arg}`,d:"Use your one-page sheets and the Course notes. Stop by early evening.",m:150,k:"Review"};
-    case "LOGI": return {t:"Light review + test-day logistics",d:"One hour of your sheets, max. Confirm the test center, route, arrival time and ID. Pack snacks, water, earplugs and layers.",m:60,k:"Prep"};
-    case "REST": return {t:"Rest day: no studying",d:"Do something fun, eat a normal dinner, go to bed early. The work is done.",m:0,k:"Rest"};
-    case "EXAM": return {t:"MCAT test day",d:"Eat breakfast, arrive early, take every break. One passage at a time.",m:0,k:"Exam"};
-  }
-  return {t:code,d:"",m:0,k:"Task"};
-}
-
-function tasksFor(i){
-  if(i<0||i>=NDAYS) return [];
-  const wk = Math.floor(i/7)+1, dow = i%7, w = WEEKS[wk-1], codes = w.d[dow];
-  const out = [];
-  const nLessons = codes.filter(c=>LESSON[c]).length;
-  const finals = wk===6||wk===7;
-  codes.forEach(c=>{
-    if(LESSON[c]){
-      const l = LESSON[c];
-      out.push({id:c,lesson:c,t:l.t,k:SUBJ[l.s].n,subj:l.s,
-        d: finals ? "Finals week: notes + recall cards only. Add the video if you have time." : "Notes → video → recall cards → Quiz me → rate your confidence.",
-        m: finals?45:(nLessons>1?75:90)});
-    } else { const s = special(c); out.push(Object.assign({id:c},s)); }
-  });
-  const isExam = codes.includes("EXAM"), isRest = codes.includes("REST");
-  if(!isExam && !isRest){
-    const hol = codes.some(c=>c.startsWith("HOL"));
-    out.push({id:"cards",t:"Flashcards: clear today's Review deck",d:"Review tab. Non-negotiable, even on light days. Add Anki reviews if you use a deck.",m:hol?20:40,k:"Daily",cards:true});
-  }
-  const busy = codes.some(c=>/^(FL:|FLREV|DIAG|HOL|LIGHT|QP:CARS|REST|EXAM|LOGI|HY)/.test(c));
-  if(!busy && dow!==0){
-    let cars=null;
-    if(finals){ if(dow===1||dow===3||dow===5) cars={t:"CARS: 1 passage",d:"Jack Westin's free daily passage. Untimed. Then explain every answer choice.",m:20}; }
-    else if(wk<=10) cars={t:"CARS: 1 passage",d:"Jack Westin's free daily passage. Untimed for now. Map each paragraph in 5 words, then explain every answer choice.",m:25};
-    else if(wk<=14) cars={t:"CARS: 2 passages, timed",d:"About 10 minutes each (Jack Westin or UWorld CARS). Review every answer, right or wrong.",m:45};
-    else if(wk<=23) cars={t:"CARS: 3 passages, timed",d:"AAMC CARS packs first, then UWorld or Jack Westin. 10 minutes each. Review every answer.",m:60};
-    if(cars) out.push(Object.assign({id:"cars",k:"CARS"},cars));
-  }
-  if(wk>=11 && wk<=14 && dow>=1 && dow<=5){
-    const l = codes.find(c=>LESSON[c]); const ps = codes.find(c=>c.startsWith("PASS:"));
-    let subj = l ? SUBJ[LESSON[l].s].n : (ps && ps!=="PASS:weak" ? SUBJ[ps.slice(5)].n : "your weakest subject");
-    if(l && LESSON[l].s==="SKL") subj = "Psych/Soc (research-heavy)";
-    out.push({id:"uw",t:`UWorld: 1 timed block (~25 Q), ${subj}`,d:"Then read every explanation. Log misses in the Error Log and your % in Scores.",m:75,k:"UWorld"});
-  }
-  return out;
-}
-const ALL_TASKS = Array.from({length:NDAYS},(_,i)=>tasksFor(i));
-
 // ===== State + sync =====
-const DEF = () => ({p:{done:{},conf:{},lessons:{}}, c:{s:{},custom:[]}, l:{fl:[],qb:[],err:[]}});
+const DEF = () => ({p:{lessons:{},conf:{},done:{},st:{},set:DEF_SET()}, c:{s:{},custom:[]}, l:{fl:[],qb:[],err:[]}, f:{events:[],todos:[],habits:{}}});
 let S = DEF();
-function normalize(k,v){ const d=DEF()[k]; const o=Object.assign({},d,v||{}); for(const key in d){ if(o[key]==null) o[key]=d[key]; } return o; }
+function normalize(k,v){ const d=DEF()[k]; const o=Object.assign({},d,v||{}); for(const key in d){ if(o[key]==null) o[key]=d[key]; } if(k==="p") o.set=Object.assign(DEF_SET(),o.set); return o; }
 const LSK = "road520:";
+const KEYS = ["p","c","l","f"];
 function lsGet(k){ try{ const v=localStorage.getItem(LSK+k); return v?JSON.parse(v):null; }catch(e){ return null; } }
 function lsSet(k){ try{ localStorage.setItem(LSK+k, JSON.stringify(S[k])); }catch(e){} }
-["p","c","l"].forEach(k=>{ const v=lsGet(k); if(v) S[k]=normalize(k,v); });
+KEYS.forEach(k=>{ const v=lsGet(k); if(v) S[k]=normalize(k,v); });
 
 let refs = null, syncMode = "connect";
-const W = {p:{},c:{},l:{}};
+const W = {p:{},c:{},l:{},f:{}};
 const confirmed = {};
 function setSync(m){
   syncMode = m;
@@ -114,17 +29,17 @@ function save(k){
 }
 async function flush(k){
   const w = W[k];
-  if(w.busy || !w.dirty || !refs) return;
+  if(w.busy || !w.dirty || !refs || !confirmed[k]) return; // never write before the stored copy has been read
   w.dirty = false; w.busy = true;
   try{ await refs[k].set(JSON.parse(JSON.stringify(S[k]))); }
   catch(e){
     if(e && e.code==="unavailable"){ await new Promise(r=>setTimeout(r,800+Math.random()*800)); try{ await refs[k].set(JSON.parse(JSON.stringify(S[k]))); }catch(e2){ w.busy=false; setSync("err"); refs=null; return; } }
-    else if(e && e.code==="quota_exceeded"){ toast("Storage is full. Delete old Error Log entries to keep syncing."); }
+    else if(e && e.code==="quota_exceeded"){ toast("Storage is full. Delete old entries to keep syncing."); }
     else { w.busy=false; setSync("err"); refs=null; return; }
   }
   w.busy = false;
   if(w.dirty) flush(k);
-  else if(!W.p.dirty && !W.c.dirty && !W.l.dirty && !W.p.busy && !W.c.busy && !W.l.busy) setSync("ok");
+  else if(KEYS.every(x=>!W[x].dirty && !W[x].busy)) setSync("ok");
 }
 let pendingRender = false;
 function softRender(){
@@ -143,46 +58,48 @@ async function initDb(){
   let id=null; try{ id = await user.id(); }catch(e){}
   if(!id){ setSync("local"); return; }
   const col = db.collection("data/users/"+id);
-  refs = {p:col.doc("progress"), c:col.doc("cards"), l:col.doc("logs")};
+  refs = {p:col.doc("progress"), c:col.doc("cards"), l:col.doc("logs"), f:col.doc("life")};
   const slow = setTimeout(()=>{ if(syncMode==="connect") setSync("slow"); }, 10000);
-  ["p","c","l"].forEach(k=>{
+  KEYS.forEach(k=>{
     refs[k].onSnapshot(snap=>{
-      if(!snap.metadata.fromCache){ confirmed[k]=true; }
-      if(snap.metadata.hasPendingWrites || W[k].busy || W[k].dirty) return;
+      if(snap.metadata.hasPendingWrites || W[k].busy) return;
+      const first = !confirmed[k];
+      if(!snap.metadata.fromCache) confirmed[k]=true;
+      if(W[k].dirty && !(first && snap.exists)){ flush(k); return; }
       if(!snap.exists){
-        if(!snap.metadata.fromCache){
-          const local = JSON.stringify(S[k]) !== JSON.stringify(DEF()[k]);
-          if(local){ W[k].dirty=true; flush(k); }
-        }
+        if(!snap.metadata.fromCache && JSON.stringify(S[k])!==JSON.stringify(DEF()[k])){ W[k].dirty=true; flush(k); }
       } else {
+        W[k].dirty=false;
         const d = normalize(k, snap.data());
         if(JSON.stringify(d)!==JSON.stringify(S[k])){ S[k]=d; lsSet(k); softRender(); }
       }
-      if(confirmed.p && confirmed.c && confirmed.l){ clearTimeout(slow); if(syncMode!=="saving") setSync("ok"); }
-    }, err=>{ clearTimeout(slow); setSync("err"); refs=null; });
+      if(KEYS.every(x=>confirmed[x])){ clearTimeout(slow); if(syncMode!=="saving") setSync("ok"); }
+    }, ()=>{ clearTimeout(slow); setSync("err"); refs=null; });
   });
 }
 
 // ===== Derived =====
-function isDone(i,t){
-  if(t.lesson) return !!S.p.lessons[t.lesson];
-  return !!S.p.done[isoOf(dateOf(i))+"|"+t.id];
+const isDone = (iso,t) => t.lesson ? !!S.p.lessons[t.lesson] : !!S.p.done[iso+"|"+t.id];
+function setDone(iso,t,v){
+  if(t.lesson){ setLesson(t.lesson,v); return; }
+  const key=iso+"|"+t.id;
+  if(t.review){
+    const st=S.p.st[t.review];
+    if(v && st){ S.p.done[key]={s:st.s,next:st.next}; const s=Math.min(4,st.s+1); st.s=s; st.next=s<4?addD(todayIso(),S.p.conf[t.review]===1?Math.ceil(GAP[s]/2):GAP[s]):null; }
+    else if(!v){ const prev=S.p.done[key]; if(st && prev && prev.s){ st.s=prev.s; st.next=prev.next; } delete S.p.done[key]; }
+    else S.p.done[key]=1;
+  } else { if(v) S.p.done[key]=1; else delete S.p.done[key]; }
+  save("p");
 }
-function setDone(i,t,v){
-  if(t.lesson){
-    if(v){ S.p.lessons[t.lesson] = todayIso(); toast(`Lesson done: ${LESSON[t.lesson].c.length} cards added to your Review deck`); }
-    else delete S.p.lessons[t.lesson];
-  } else {
-    const key = isoOf(dateOf(i))+"|"+t.id;
-    if(v) S.p.done[key]=1; else delete S.p.done[key];
-  }
+function setLesson(id,v){
+  if(v){ S.p.lessons[id]=todayIso(); if(!S.p.st[id]) S.p.st[id]={s:1,next:addD(todayIso(),GAP[1])}; toast(`${LESSON[id].t}: marked learned. Review in 3 days.`); }
+  else { delete S.p.lessons[id]; delete S.p.st[id]; }
   save("p");
 }
 function streak(){
-  let i = todayIdx(); let n=0;
-  const doneOn = j => !!S.p.done[isoOf(dateOf(j))+"|cards"];
-  if(!doneOn(i)) i--;
-  while(i>=0 && doneOn(i)){ n++; i--; }
+  let d=todayIso(), n=0;
+  if(!S.p.done[d+"|anki"]) d=addD(d,-1);
+  while(S.p.done[d+"|anki"]){ n++; d=addD(d,-1); }
   return n;
 }
 function deck(){
@@ -196,155 +113,247 @@ function dueIds(){
   return Object.keys(m).filter(id=>{ const st=S.c.s[id]; return !st || st.d<=t; })
     .sort((a,b)=>((S.c.s[a]||{d:""}).d).localeCompare((S.c.s[b]||{d:""}).d));
 }
-function catchUp(){
-  const ti = Math.min(todayIdx(), NDAYS); const out=[];
-  for(let i=Math.max(0,ti-14); i<ti; i++){
-    ALL_TASKS[i].forEach(t=>{ if(t.cards||t.m===0) return; if(!isDone(i,t)) out.push({i,t}); });
-  }
-  return out;
-}
-function planProgress(upTo){
-  let n=0,d=0;
-  for(let i=0;i<=Math.min(upTo,NDAYS-1);i++) ALL_TASKS[i].forEach(t=>{ if(t.m===0&&!t.cards) return; n++; if(isDone(i,t)) d++; });
-  return {n,d};
-}
-
 // ===== UI helpers =====
 const view = document.getElementById("view");
 function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2600); }
 const subjChip = s => `<span class="subj" style="--sc:var(--s-${s})">${esc(SUBJ[s].n)}</span>`;
 const CONF = ["Not rated","Don't know it","Shaky","Solid"];
 const confPill = c => `<span class="conf c${c||0}">${CONF[c||0]}</span>`;
-const mins = m => m>=60 ? `${Math.floor(m/60)}h${m%60?` ${m%60}m`:""}` : `${m}m`;
+const delBtn = (kind,id) => `<button class="btn ghost small" data-act="del" data-kind="${kind}" data-id="${esc(id)}">${delArm===kind+id?"Confirm delete":"Delete"}</button>`;
+const planNow = () => lessonPlan(S,todayIso());
+const dayTasks = (iso,plan) => fit(tasksFor(iso,S,plan||planNow(),todayIso()), budget(iso,S.p.set,S.f.events));
 
-function taskRow(i,t){
-  const done = isDone(i,t);
-  const acts = [];
-  if(t.lesson) acts.push(`<a class="btn small" href="#lesson-${t.lesson}">Open lesson</a>`);
-  if(t.cards) acts.push(`<a class="btn small" href="#review">Review cards${dueIds().length?` (${dueIds().length})`:""}</a>`);
-  if(t.id==="SETUP"||t.k==="Full-length"||t.id==="DIAG") acts.push(`<a class="btn small" href="#${t.id==="SETUP"?"guide":"scores"}">${t.id==="SETUP"?"How it works":"Log score"}</a>`);
+function taskRow(iso,t){
+  const done = isDone(iso,t), acts=[];
+  if(t.lesson||t.review) acts.push(`<a class="btn small" href="#lesson-${t.lesson||t.review}">Open lesson</a>`);
+  if(t.id==="anki"||t.id==="setup") acts.push(`<a class="btn small" href="#anki">Anki</a>`);
+  if(t.id==="fl"||t.id==="diag"||t.id==="flrev") acts.push(`<a class="btn small" href="#scores">Scores</a>`);
+  const cid = `t-${iso}-${esc(t.id)}`;
   return `<div class="task${done?" done":""}">
-    <input type="checkbox" id="t-${i}-${esc(t.id)}" data-act="task" data-i="${i}" data-id="${esc(t.id)}" ${done?"checked":""} aria-label="${esc(t.t)}">
-    <div class="t"><label for="t-${i}-${esc(t.id)}"><span class="kind">${esc(t.k)}</span><b>${esc(t.t)}</b></label><span class="d">${esc(t.d)}</span>${acts.length?`<div class="acts">${acts.join("")}</div>`:""}</div>
+    <input type="checkbox" id="${cid}" data-act="task" data-iso="${iso}" data-id="${esc(t.id)}" ${done?"checked":""} ${iso>todayIso()?"disabled":""}>
+    <div class="t"><label for="${cid}"><span class="kind">${esc(t.k)}</span><b>${esc(t.t)}</b></label><span class="d">${esc(t.d)}</span>${acts.length?`<div class="acts">${acts.join("")}</div>`:""}</div>
     <span class="m">${t.m?mins(t.m):""}</span></div>`;
 }
 
-// ===== Views =====
-let viewIdx = null;
+// ===== Today =====
+let viewDay = null;
 function vToday(){
-  const ti = todayIdx();
-  if(viewIdx===null) viewIdx = Math.max(0,Math.min(ti,NDAYS-1));
-  const i = viewIdx, d = dateOf(i), wk = Math.floor(i/7)+1, w = WEEKS[wk-1], ph = PHASES[w.p];
-  const tasks = ALL_TASKS[i];
-  const total = tasks.reduce((a,t)=>a+t.m,0), doneN = tasks.filter(t=>isDone(i,t)).length;
-  const label = i===ti ? "Today" : (ti<0 && i===0 ? "Your plan starts tomorrow" : (i<ti?"Past day":"Coming up"));
-  const due = dueIds().length, lessonsDone = Object.keys(S.p.lessons).filter(k=>LESSON[k]).length;
-  const lastFl = [...S.l.fl].sort((a,b)=>a.date.localeCompare(b.date)).pop();
-  const cu = catchUp();
-  const pp = planProgress(Math.max(ti,0));
+  const today=todayIso(), set=S.p.set, iso=viewDay||today, plan=planNow();
+  const tasks=dayTasks(iso,plan), main=tasks.filter(t=>!t.extra), extra=tasks.filter(t=>t.extra);
+  const total=main.reduce((a,t)=>a+t.m,0), doneN=main.filter(t=>isDone(iso,t)).length;
+  const tl=timeline(iso,tasks,S), ev=eventsOn(iso,S.f.events);
+  const todos=S.f.todos.filter(t=> t.date===iso || (iso===today && !t.done && t.date<today));
+  const left=ORDER.filter(id=>!S.p.lessons[id]).length;
+  const lastFl=[...S.l.fl].sort((a,b)=>a.date.localeCompare(b.date)).pop();
+  const hab=S.f.habits[iso]||[];
+  const perDay=Object.values(plan).map(a=>a.length), peak=perDay.length?Math.max(...perDay):0;
+  const need=main.concat(extra).filter(t=>t.lesson).length;
   return `
   <section class="hero">
-    <div class="hero-l">
-      <span class="eyebrow">${esc(label)} · Week ${wk} · Phase ${w.p}: ${esc(ph.n)}</span>
-      <h1>${esc(fmtLong.format(d))}</h1>
-      <p class="muted">Day ${i+1} of ${NDAYS} · ${esc(w.t)}</p>
-    </div>
-    <div class="row">
-      <button class="btn" data-act="day" data-d="-1" ${i<=0?"disabled":""} aria-label="Previous day">← Prev</button>
-      <button class="btn" data-act="day" data-d="0">Today</button>
-      <button class="btn" data-act="day" data-d="1" ${i>=NDAYS-1?"disabled":""} aria-label="Next day">Next →</button>
-    </div>
+    <div class="hero-l"><span class="eyebrow">${iso===today?"Today":iso<today?"Past day":"Coming up"} · ${esc(phaseOf(iso,set).n)}</span>
+      <h1>${esc(fmtLong(iso))}</h1><p class="muted">About ${mins(budget(iso,set,S.f.events))} of study time fits this day.</p></div>
+    <div class="row"><button class="btn" data-act="day" data-d="-1" aria-label="Previous day">← Prev</button><button class="btn" data-act="day" data-d="0">Today</button><button class="btn" data-act="day" data-d="1" aria-label="Next day">Next →</button></div>
   </section>
   <section class="tiles">
-    <div class="tile"><span class="v">${streak()}</span><span class="k">day flashcard streak</span></div>
-    <div class="tile"><span class="v">${due}</span><span class="k">cards due now</span></div>
-    <div class="tile"><span class="v">${lessonsDone}<span class="muted" style="font-size:15px">/${LESSONS.length}</span></span><span class="k">lessons completed</span></div>
-    <div class="tile"><span class="v">${lastFl?flTotal(lastFl):"–"}</span><span class="k">${lastFl?esc(lastFl.exam):"latest practice test"}</span></div>
+    <div class="tile"><span class="v">${Math.max(0,diffD(today,EXAM))}</span><span class="k">days until April 16</span></div>
+    <div class="tile"><span class="v">${ORDER.length-left}<span class="muted" style="font-size:15px">/${ORDER.length}</span></span><span class="k">lessons learned</span></div>
+    <div class="tile"><span class="v">${streak()}</span><span class="k">day Anki streak</span></div>
+    <div class="tile"><span class="v">${lastFl?flTotal(lastFl):483}</span><span class="k">${lastFl?esc(lastFl.exam):"diagnostic, Nov 13"}</span></div>
   </section>
+  ${iso===today && (extra.length||peak>3)?`<p class="wk-note">${extra.length?`Today's full plan is ${mins(total+extra.reduce((a,t)=>a+t.m,0))}, more than fits. The overflow is under "If you have time". `:""}${peak>3?`You're at ${peak} lessons on some days to finish content by ${fmtShort(CONTENT_END)}. Add study hours in Settings if that's too much.`:""}</p>`:""}
   <div class="grid2">
-    <section class="card">
-      <div class="card-h"><h2>${i===ti?"Today's plan":"Plan for this day"}</h2><span class="muted small num">${doneN}/${tasks.length} done · ~${mins(total)}</span></div>
-      ${w.note?`<p class="wk-note">${esc(w.note)}</p>`:""}
-      <div class="tasks">${tasks.map(t=>taskRow(i,t)).join("")}</div>
-    </section>
-    <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+    <div class="col">
       <section class="card">
-        <div class="card-h"><h2>Catch-up</h2><span class="muted small">last 14 days</span></div>
-        ${cu.length? `<p class="muted small">Unchecked tasks from earlier days. Do lessons first; skip old CARS/UWorld if you're short on time.</p><div class="tasks">${cu.slice(0,10).map(x=>`<div class="day"><h4>${esc(fmtDow.format(dateOf(x.i)))}</h4>${taskRow(x.i,x.t)}</div>`).join("")}</div>${cu.length>10?`<p class="muted small">+${cu.length-10} more in the Plan tab.</p>`:""}`
-          : `<p class="empty">${ti<=0?"Nothing yet. Your plan starts Nov 1.":"You're caught up. Nice."}</p>`}
+        <div class="card-h"><h2>Study plan</h2><span class="muted small num">${doneN}/${main.length} done · ${mins(total)}</span></div>
+        ${main.length?`<div class="tasks">${main.map(t=>taskRow(iso,t)).join("")}</div>`:`<p class="empty">${iso<set.start?"Your plan starts "+fmtShort(set.start)+".":"Nothing scheduled."}</p>`}
+        ${extra.length?`<h3>If you have time</h3><div class="tasks">${extra.map(t=>taskRow(iso,t)).join("")}</div>`:""}
       </section>
       <section class="card">
-        <div class="card-h"><h3>Plan progress</h3><span class="num small">${pp.n?Math.round(pp.d/pp.n*100):0}%</span></div>
-        <div class="bar"><span style="width:${pp.n?pp.d/pp.n*100:0}%"></span></div>
-        <p class="muted small">${pp.d} of ${pp.n} tasks scheduled so far are done. ${esc(ph.d)}</p>
+        <div class="card-h"><h2>To-dos</h2><span class="muted small">life stuff</span></div>
+        <div class="tasks">${todos.map(t=>`<div class="task${t.done?" done":""}"><input type="checkbox" id="td-${t.id}" data-act="todo" data-id="${t.id}" ${t.done?"checked":""}><div class="t"><label for="td-${t.id}"><b>${esc(t.t)}</b></label>${t.date<iso?`<span class="d">from ${esc(fmtShort(t.date))}</span>`:""}</div>${delBtn("todo",t.id)}</div>`).join("")}</div>
+        <form class="row" data-form="todo"><input class="in" style="flex:1;min-width:180px" name="t" placeholder="Laundry, call mom, pay rent…" aria-label="New to-do" required><button class="btn" type="submit">Add</button></form>
       </section>
+    </div>
+    <div class="col">
+      <section class="card">
+        <div class="card-h"><h2>Schedule</h2><a class="btn ghost small" href="#calendar">Add event</a></div>
+        ${ev.filter(e=>!e.start).map(e=>`<p class="wk-note">${esc(e.title)} (all day)</p>`).join("")}
+        ${tl.length?`<div class="tl">${tl.map(b=>`<div class="slot ${b.kind}"><span class="num">${clock(b.s)}–${clock(b.e)}</span><span>${esc(b.t)}</span></div>`).join("")}</div>`:`<p class="empty">Nothing on the clock.</p>`}
+      </section>
+      <section class="card"><h3>Daily basics</h3>
+        <div class="tasks">${set.habits.map((h,i)=>`<div class="task"><input type="checkbox" id="hb-${i}" data-act="habit" data-iso="${iso}" data-i="${i}" ${hab.includes(h)?"checked":""}><div class="t"><label for="hb-${i}">${esc(h)}</label></div></div>`).join("")}</div></section>
     </div>
   </div>`;
 }
 
-function vPlan(){
-  const ti = todayIdx(), curWk = Math.max(0,Math.min(Math.floor(ti/7),23));
-  const band = WEEKS.map((w,k)=>`<span title="Week ${k+1}" style="background:${k===curWk?"var(--accent)":w.p===1?"var(--s-BC)":w.p===2?"var(--s-GC)":w.p===3?"var(--s-OC)":"var(--s-BIO)"};opacity:${k===curWk?1:.45}"></span>`).join("");
-  const all = planProgress(NDAYS-1);
+// ===== Calendar =====
+let calMonth=null, calSel=null, dumpText="", dumpState={st:"idle"};
+function vCalendar(){
+  const today=todayIso(); calSel=calSel||today; calMonth=calMonth||calSel.slice(0,7);
+  const first=calMonth+"-01", start=addD(first,-dowOf(first)), plan=planNow();
+  const cells=[];
+  for(let i=0;i<42;i++){
+    const d=addD(start,i); if(i>=35 && d.slice(0,7)!==calMonth) break;
+    const ev=eventsOn(d,S.f.events), tk=tasksFor(d,S,plan,today), n=tk.filter(t=>t.lesson).length;
+    const tag=d===EXAM?`<b class="tg exam">MCAT</b>`:FULLS[d]?`<b class="tg fl">Full-length</b>`:n?`<span class="tg">${n} lesson${n>1?"s":""}</span>`:"";
+    cells.push(`<button class="cell${d.slice(0,7)!==calMonth?" out":""}${d===today?" today":""}" data-act="sel" data-iso="${d}" aria-pressed="${d===calSel}" aria-label="${esc(fmtLong(d))}">
+      <span class="num">${dateOf(d).getDate()}</span>${tag}${ev.slice(0,2).map(e=>`<span class="ev">${esc(e.title)}</span>`).join("")}${ev.length>2?`<span class="ev">+${ev.length-2}</span>`:""}</button>`);
+  }
+  const sel=eventsOn(calSel,S.f.events), tasks=dayTasks(calSel,plan);
+  const title=dateOf(first).toLocaleDateString("en-US",{month:"long",year:"numeric"});
   return `
-  <section class="hero"><div class="hero-l"><span class="eyebrow">24 weeks · Nov 1 → Apr 17</span><h1>Your plan</h1>
-  <p class="muted">${all.d} of ${all.n} tasks done. Weeks are Sunday to Saturday; full-lengths fall on Saturdays.</p></div></section>
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Now → April 16</span><h1>Calendar</h1><p class="muted">Add your classes, shifts and plans. Study time moves around them.</p></div></section>
   <section class="card">
-    <div class="phase-band">${band}</div>
-    <div class="row small muted" style="gap:16px">${Object.entries(PHASES).map(([k,p])=>`<span><b style="color:var(--ink)">Phase ${k}: ${esc(p.n)}</b> · ${esc(p.d)}</span>`).join("")}</div>
+    <div class="card-h"><h2>${esc(title)}</h2><div class="row"><button class="btn small" data-act="month" data-d="-1" aria-label="Previous month">←</button><button class="btn small" data-act="month" data-d="1" aria-label="Next month">→</button></div></div>
+    <div class="cal">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<span class="dow">${d}</span>`).join("")}${cells.join("")}</div>
   </section>
-  ${WEEKS.map((w,k)=>{
-    let n=0,d=0; for(let i=k*7;i<k*7+7;i++) ALL_TASKS[i].forEach(t=>{ if(t.m===0&&!t.cards) return; n++; if(isDone(i,t)) d++; });
-    return `<details class="week" ${k===curWk?"open":""}>
-      <summary><span class="wk-n">WEEK<b>${k+1}</b></span>
-        <span class="wk-t"><b>${esc(w.t)}</b><span class="ph">${esc(fmtShort.format(dateOf(k*7)))} – ${esc(fmtShort.format(dateOf(k*7+6)))} · Phase ${w.p}: ${esc(PHASES[w.p].n)}</span></span>
-        <span class="wk-prog"><span class="num">${d}/${n}</span><span class="bar"><span style="width:${n?d/n*100:0}%"></span></span></span></summary>
-      <div class="wk-body">${w.note?`<p class="wk-note">${esc(w.note)}</p>`:""}
-      ${[0,1,2,3,4,5,6].map(dw=>{ const i=k*7+dw; return `<div class="day${i===ti?" is-today":""}"><h4>${esc(fmtDow.format(dateOf(i)))}${i===ti?" · today":""}</h4><div class="tasks">${ALL_TASKS[i].map(t=>taskRow(i,t)).join("")}</div></div>`; }).join("")}
-      </div></details>`;
-  }).join("")}`;
-}
-
-let courseFilter = "all", courseSort = "plan";
-function vCourse(){
-  const subs = ["BC","GC","PS","PHY","OC","BIO","SKL"];
-  let ls = LESSONS.filter(l=>courseFilter==="all"||l.s===courseFilter);
-  if(courseSort==="plan") ls = ls.sort((a,b)=>LESSON_DAY[a.id]-LESSON_DAY[b.id]);
-  else ls = ls.sort((a,b)=>((S.p.conf[a.id]||0)-(S.p.conf[b.id]||0)) || (LESSON_DAY[a.id]-LESSON_DAY[b.id]));
-  const mastery = subs.map(s=>{
-    const L2 = LESSONS.filter(l=>l.s===s); const c=[0,0,0,0];
-    L2.forEach(l=>c[S.p.conf[l.id]||0]++);
-    const seg = (n,col)=> n?`<span style="width:${n/L2.length*100}%;background:${col}"></span>`:"";
-    return `<div class="mrow"><span>${subjChip(s)}</span><span class="stack">${seg(c[3],"var(--good)")}${seg(c[2],"var(--warn)")}${seg(c[1],"var(--bad)")}</span><span class="num small muted" style="text-align:right">${c[3]}/${L2.length}</span></div>`;
-  }).join("");
-  return `
-  <section class="hero"><div class="hero-l"><span class="eyebrow">${LESSONS.length} lessons · free resources</span><h1>Course</h1>
-  <p class="muted">Every lesson has high-yield notes, a video, recall cards and a Quiz me button. Rate your confidence after each one; your weakest lessons come back in second-pass days.</p></div></section>
-  <div class="grid2">
+  <section class="card">
+    <div class="card-h"><h2>Tell me your week</h2><span class="muted small">Claude turns it into events and to-dos</span></div>
+    <textarea class="in" id="dump" rows="3" aria-label="Describe your schedule" placeholder="I work Mon and Wed 9 to 5, class Tue Thu 11-12:15, dentist Jan 8 at 2pm, need to renew my license by Friday, visiting family Jan 2 to 3">${esc(dumpText)}</textarea>
+    <div class="row"><button class="btn primary" data-act="parse" ${dumpState.st==="loading"?"disabled":""}>${dumpState.st==="loading"?"Reading…":"Organize it"}</button></div>
+    ${dumpState.st==="error"?`<p class="empty">${esc(dumpState.msg)}</p>`:""}
+    ${dumpState.st==="ready"?`<div class="tasks">${dumpState.events.map(e=>`<div class="task" style="grid-template-columns:minmax(0,1fr)"><div class="t"><b>${esc(e.title)}</b><span class="d">${esc(describe(e))}</span></div></div>`).join("")}${dumpState.todos.map(t=>`<div class="task" style="grid-template-columns:minmax(0,1fr)"><div class="t"><b>${esc(t.t)}</b><span class="d">To-do · ${esc(fmtShort(t.date))}</span></div></div>`).join("")}</div>
+      <div class="row"><button class="btn primary" data-act="accept">Add all of these</button><button class="btn" data-act="discard">Discard</button></div>`:""}
+  </section>
+  <div class="grid2 even">
     <section class="card">
-      <div class="chips" role="group" aria-label="Filter by subject">
-        <button class="chip" data-act="cf" data-v="all" aria-pressed="${courseFilter==="all"}">All</button>
-        ${subs.map(s=>`<button class="chip" data-act="cf" data-v="${s}" aria-pressed="${courseFilter===s}">${esc(SUBJ[s].n)}</button>`).join("")}
-      </div>
-      <div class="row small"><span class="muted">Sort:</span>
-        <button class="chip" data-act="cs" data-v="plan" aria-pressed="${courseSort==="plan"}">Plan order</button>
-        <button class="chip" data-act="cs" data-v="conf" aria-pressed="${courseSort==="conf"}">Weakest first</button></div>
-      <div class="lessons">${ls.map(l=>`<a class="lrow" href="#lesson-${l.id}" style="--sc:var(--s-${l.s})"><span class="stripe"></span>
-        <span class="lt"><b>${S.p.lessons[l.id]?"✓ ":""}${esc(l.t)}</b><span class="small muted">${esc(SUBJ[l.s].n)} · Week ${Math.floor(LESSON_DAY[l.id]/7)+1}, ${esc(fmtShort.format(dateOf(LESSON_DAY[l.id])))}</span></span>
-        ${confPill(S.p.conf[l.id])}</a>`).join("")}</div>
+      <div class="card-h"><h2>${esc(fmtLong(calSel))}</h2><button class="btn small" data-act="openday">Open day</button></div>
+      ${sel.length?`<div class="tasks">${sel.map(e=>`<div class="task" style="grid-template-columns:minmax(0,1fr) auto"><div class="t"><b>${esc(e.title)}</b><span class="d">${esc(describe(e))}</span></div><div class="row">${e.rep==="weekly"?`<button class="btn small" data-act="skip" data-id="${e.id}">Skip this day</button>`:""}${delBtn("event",e.id)}</div></div>`).join("")}</div>`:`<p class="empty">No events.</p>`}
+      <h3>Study that day</h3>
+      ${tasks.length?`<ul class="notes small">${tasks.map(t=>`<li>${esc(t.t)}${t.m?` <span class="muted">(${mins(t.m)}${t.extra?", optional":""})</span>`:""}</li>`).join("")}</ul>`:`<p class="empty">Nothing.</p>`}
     </section>
     <section class="card">
-      <h3>Confidence by subject</h3>
-      <div class="mastery">${mastery}</div>
-      <p class="muted small">Green = solid, yellow = shaky, red = don't know it. Aim for all green by mid-February. Rate honestly: it decides what you review.</p>
+      <h2>Add an event</h2>
+      <form class="f" data-form="event">
+        <label class="fl" for="et1" style="grid-column:1/-1">What<input class="in" id="et1" name="title" required></label>
+        <label class="fl" for="ety">Type<select class="in" id="ety" name="type">${Object.entries(EV_TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+        <label class="fl" for="ed1">Date<input class="in" type="date" id="ed1" name="date" value="${calSel}" required></label>
+        <label class="fl" for="es1">Start<input class="in" type="time" id="es1" name="start"></label>
+        <label class="fl" for="ee1">End<input class="in" type="time" id="ee1" name="end"></label>
+        <fieldset style="grid-column:1/-1"><legend class="small muted">Repeats weekly on (leave empty for one time)</legend><div class="row">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d,i)=>`<label class="chip"><input type="checkbox" name="d${i}"> ${d}</label>`).join("")}</div></fieldset>
+        <label class="fl" for="eu1">Repeat until<input class="in" type="date" id="eu1" name="until"></label>
+        <button class="btn primary" type="submit">Add event</button>
+      </form>
     </section>
   </div>`;
 }
+const describe = e => [EV_TYPES[e.type]||"Event", e.rep==="weekly"?`every ${(e.days||[]).map(d=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d]).join(", ")}${e.until?" until "+fmtShort(e.until):""}`:fmtShort(e.date), e.start&&e.end?`${clock(toMin(e.start))}–${clock(toMin(e.end))}`:""].filter(Boolean).join(" · ");
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s||"");
+const isTime = s => /^\d{2}:\d{2}$/.test(s||"");
+function cleanEvent(e){
+  if(!e || !e.title || !isDate(e.date)) return null;
+  const days=Array.isArray(e.days)?e.days.map(Number).filter(d=>d>=0&&d<=6):[];
+  return {id:uid(),title:String(e.title).slice(0,80),type:EV_TYPES[e.type]?e.type:"personal",date:e.date,
+    start:isTime(e.start)?e.start:"",end:isTime(e.end)?e.end:"",rep:days.length?"weekly":"none",days,until:isDate(e.until)?e.until:""};
+}
+async function parseDump(){
+  if(!dumpText.trim()) return;
+  const s=await getSample();
+  if(!s){ dumpState={st:"error",msg:"This needs Claude access. Open the page on claude.ai while signed in, or use the form below."}; render(); return; }
+  dumpState={st:"loading"}; render();
+  const today=todayIso();
+  const prompt=`Turn this description of someone's schedule into JSON. Today is ${today} (${fmtLong(today)}). Their exam is ${EXAM}.
+Text: """${dumpText.slice(0,3000)}"""
+Return ONLY: {"events":[{"title":"","type":"class|work|appt|personal|off","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","days":[],"until":"YYYY-MM-DD"}],"todos":[{"t":"","date":"YYYY-MM-DD"}]}
+Rules: repeating weekly items use days (0=Sunday .. 6=Saturday), with date = first occurrence. One-off items use days: []. Leave start/end/until as "" if unknown; if only a start time is given, end one hour later. Trips and full days away use type "off", one event per day. Errands and deadlines are todos. Times are 24-hour.`;
+  try{
+    let v=null;
+    if(typeof s.json==="function"){ try{ v=await s.json(prompt); }catch(err){ if(err&&err.code==="not_granted") throw err; } }
+    if(!v){ const r=await s(prompt); v=parseJSON(r&&r.text); }
+    const events=((v&&v.events)||[]).map(cleanEvent).filter(Boolean);
+    const todos=((v&&v.todos)||[]).filter(t=>t&&t.t).map(t=>({id:uid(),t:String(t.t).slice(0,120),date:isDate(t.date)?t.date:today,done:false}));
+    dumpState = events.length||todos.length ? {st:"ready",events,todos} : {st:"error",msg:"I couldn't find any events or to-dos in that. Try adding days and times."};
+  }catch(err){
+    dumpState={st:"error",msg:err&&err.code==="not_granted"?"Claude access wasn't granted. Press the button again to allow it, or use the form below.":"That didn't work. Try again in a minute, or use the form below."};
+  }
+  if(route()==="calendar") render();
+}
 
+// ===== Content review =====
+let courseFilter="all";
+function vContent(){
+  const subs=["BC","BIO","GC","OC","PHY","PS","SKL"];
+  const ls=ORDER.map(id=>LESSON[id]).filter(l=>courseFilter==="all"||l.s===courseFilter);
+  const bars=subs.map(s=>{ const L2=LESSONS.filter(l=>l.s===s), c=[0,0,0,0,0]; L2.forEach(l=>c[stageOf(S,l.id)]++);
+    const seg=(n,o)=>n?`<span style="width:${n/L2.length*100}%;background:var(--good);opacity:${o}"></span>`:"";
+    return `<div class="mrow"><span>${subjChip(s)}</span><span class="stack">${seg(c[4],1)}${seg(c[3],.7)}${seg(c[2],.5)}${seg(c[1],.3)}</span><span class="num small muted">${L2.length-c[0]}/${L2.length}</span></div>`; }).join("");
+  const counts=[0,0,0,0,0]; ORDER.forEach(id=>counts[stageOf(S,id)]++);
+  return `
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Content review stages</span><h1>Content</h1>
+  <p class="muted">Each topic climbs: Learned → Practiced (3 days later) → Reviewed (10 days) → Solid (21 days). Reviews appear in your plan by themselves.</p></div></section>
+  <section class="tiles five">${STAGES.map((n,i)=>`<div class="tile"><span class="v">${counts[i]}</span><span class="k">${n}</span></div>`).join("")}</section>
+  <div class="grid2">
+    <section class="card">
+      <div class="chips" role="group" aria-label="Filter by subject"><button class="chip" data-act="cf" data-v="all" aria-pressed="${courseFilter==="all"}">All</button>${subs.map(s=>`<button class="chip" data-act="cf" data-v="${s}" aria-pressed="${courseFilter===s}">${esc(SUBJ[s].n)}</button>`).join("")}</div>
+      <div class="lessons">${ls.map(l=>`<div class="lrow" style="--sc:var(--s-${l.s})"><span class="stripe"></span>
+        <span class="lt"><a href="#lesson-${l.id}"><b>${esc(l.t)}</b></a><span class="small muted">${esc(SUBJ[l.s].n)}${S.p.st[l.id]&&S.p.st[l.id].next?" · review "+fmtShort(S.p.st[l.id].next):""}</span></span>
+        <select class="in stage" data-act="stage" data-id="${l.id}" aria-label="Stage for ${esc(l.t)}">${STAGES.map((n,i)=>`<option value="${i}" ${stageOf(S,l.id)===i?"selected":""}>${n}</option>`).join("")}</select></div>`).join("")}</div>
+    </section>
+    <section class="card"><h3>Progress by subject</h3><div class="mastery">${bars}</div><p class="muted small">Darker green means a later stage. Already know something well from class? Set its stage here and the plan skips it.</p></section>
+  </div>`;
+}
+
+// ===== Anki chooser =====
+const DECKS = {
+  lean:{n:"MileDown only",cards:2900,why:"The smallest well-known full deck. Every card can be seen several times before April. Psych/Soc is thinner, so read P/S lessons carefully."},
+  combo:{n:"MileDown + Mr. Pankow (Psych/Soc)",cards:5150,why:"MileDown keeps the sciences short, and Mr. Pankow covers Psych/Soc, where memorizing pays most."},
+  full:{n:"AnKing MCAT",cards:6200,why:"Still updated and folds in the Pankow Psych/Soc cards. It's large, so it only works with real time every day."}
+};
+function pickDeck(set){ const m=+set.ankiMin; return m<=45?"lean":(m>=90&&set.ankiStyle==="detailed")?"full":"combo"; }
+function vAnki(){
+  const set=S.p.set, key=pickDeck(set), d=DECKS[key], today=todayIso(), plan=planNow();
+  const daysNew=Math.max(1,diffD(today,"2027-03-15")), perDay=Math.ceil(d.cards/daysNew), est=Math.round(perDay*1.5);
+  const topics=[...new Set((plan[today]||[]).concat(ORDER.filter(id=>S.p.lessons[id]===today)))].map(id=>LESSON[id].t);
+  return `
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Deck chooser</span><h1>Anki</h1><p class="muted">Pick one deck and finish it. Switching decks is how people lose weeks.</p></div></section>
+  <div class="grid2">
+    <div class="col">
+      <section class="card">
+        <label class="fl" for="am">How long can you do Anki on a normal day?<select class="in" id="am" data-act="set" data-k="ankiMin">${[30,45,60,75,90,120].map(v=>`<option value="${v}" ${+set.ankiMin===v?"selected":""}>${mins(v)}</option>`).join("")}</select></label>
+        <label class="fl" for="as">What kind of cards do you like?<select class="in" id="as" data-act="set" data-k="ankiStyle"><option value="short" ${set.ankiStyle==="short"?"selected":""}>Short and quick</option><option value="detailed" ${set.ankiStyle==="detailed"?"selected":""}>Detailed, with context</option></select></label>
+      </section>
+      <section class="card pick"><span class="eyebrow">Use this</span><h2>${d.n}</h2><p>${d.why}</p>
+        <p class="small"><b class="num">~${d.cards.toLocaleString("en-US")}</b> cards · <b class="num">~${perDay}</b> new per day to see them all by Mar 15 · roughly <b class="num">${mins(est)}</b> a day at that pace</p>
+        ${est>+set.ankiMin?`<p class="wk-note">That's more than your ${mins(+set.ankiMin)}. At your time, plan on about ${Math.floor(+set.ankiMin/1.5)} new cards a day and unsuspend weak topics first.</p>`:""}
+        <p class="muted small">Card counts are approximate and change between versions. The time estimate is a rule of thumb.</p></section>
+    </div>
+    <div class="col">
+      <section class="card"><h3>Unsuspend today</h3>${topics.length?`<ul class="notes small">${topics.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="muted small">No new topics today. Just do your reviews.</p>`}</section>
+      <section class="card"><h3>Set it up (once)</h3><ol class="steps">
+        <li>Install Anki from <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">apps.ankiweb.net</a> and make a free AnkiWeb account to sync your phone.</li>
+        <li>Find the deck by name on r/AnkiMCAT or r/Mcat and import it.</li>
+        <li>Select all cards in Browse and suspend them.</li>
+        <li>After each lesson, unsuspend that topic's cards.</li>
+        <li>Every day: reviews first, then new cards. Stop new cards around Mar 15.</li></ol></section>
+      <section class="card"><h3>Your own cards</h3><p class="muted small">For things you keep missing, the built-in deck also works.</p><a class="btn" href="#review">Open the card deck${dueIds().length?` (${dueIds().length} due)`:""}</a></section>
+    </div>
+  </div>`;
+}
+
+// ===== Settings =====
+function vSettings(){
+  const s=S.p.set;
+  const num=(k,l)=>`<label class="fl" for="s-${k}">${l}<input class="in num" type="number" min="0" max="12" step="0.5" id="s-${k}" data-act="set" data-k="${k}" value="${+s[k]}"></label>`;
+  const inp=(k,l,t)=>`<label class="fl" for="s-${k}">${l}<input class="in" type="${t}" id="s-${k}" data-act="set" data-k="${k}" value="${esc(s[k])}"></label>`;
+  return `
+  <section class="hero"><div class="hero-l"><span class="eyebrow">Make it yours</span><h1>Settings</h1><p class="muted">The whole plan recalculates when you change these.</p></div></section>
+  <div class="grid2 even">
+    <section class="card"><h2>Study hours per day</h2><div class="f">${num("hBreak","Winter break")}${num("hDay","School weekday")}${num("hEnd","School weekend")}</div>
+      <div class="f">${inp("breakEnd","Break ends","date")}<label class="fl" for="s-light">Half day<select class="in" id="s-light" data-act="set" data-k="lightDow">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((d,i)=>`<option value="${i}" ${+s.lightDow===i?"selected":""}>${d}</option>`).join("")}<option value="-1" ${+s.lightDow===-1?"selected":""}>None</option></select></label></div></section>
+    <section class="card"><h2>Your day</h2><div class="f">${inp("wake","Wake up","time")}${inp("bed","Bed","time")}</div>
+      <label class="fl" for="s-hab">Daily basics, one per line<textarea class="in" id="s-hab" data-act="set" data-k="habits">${esc(s.habits.join("\n"))}</textarea></label></section>
+    <section class="card"><h2>How it works</h2><ul class="notes small">
+      <li>Unfinished lessons are spread over the days left until ${fmtShort(CONTENT_END)}, biochem first. Miss a day and they move forward.</li>
+      <li>Blueprint full-lengths: Jan 16, Jan 30, Feb 13. AAMC exams: Saturdays from Feb 20 to Apr 3.</li>
+      <li>Check where you stand on Mar 21. If your AAMC average is well under your goal, think about a later date while you still can.</li></ul></section>
+    <section class="card"><h2>Backup</h2><div class="row"><button class="btn" data-act="backup">Copy backup code</button></div>
+      <form data-form="restore" class="f" style="grid-template-columns:1fr"><label class="fl" for="rb">Restore from backup code<textarea class="in" id="rb" name="code"></textarea></label><button class="btn" type="submit">Restore</button></form></section>
+  </div>`;
+}
 const QZ = {};
 function vLesson(id){
-  const l = LESSON[id]; if(!l) return `<p>Lesson not found. <a href="#course">Back to Course</a></p>`;
-  const di = LESSON_DAY[id], done = !!S.p.lessons[id], conf = S.p.conf[id]||0;
+  const l = LESSON[id]; if(!l) return `<p>Lesson not found. <a href="#content">Back to Content</a></p>`;
+  const done = !!S.p.lessons[id], conf = S.p.conf[id]||0;
   const yt = "https://www.youtube.com/results?search_query="+encodeURIComponent("Khan Academy MCAT "+l.t.replace(/[:,]/g," "));
   const res = [`<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
   if(SUBJ[l.s].book) res.push(`<li><a href="${SUBJ[l.s].book[1]}" target="_blank" rel="noopener">Read: ${esc(SUBJ[l.s].book[0])}</a> <span class="muted small">(free textbook; use the chapter on this topic)</span></li>`);
@@ -352,9 +361,9 @@ function vLesson(id){
   if(id==="skl-cars") res.push(`<li><a href="https://jackwestin.com/" target="_blank" rel="noopener">Jack Westin</a>: a free CARS passage every day.</li>`);
   const qz = QZ[id]||{st:"idle"};
   return `
-  <a class="btn ghost" href="#course">← Course</a>
+  <a class="btn ghost" href="#content">← Content</a>
   <section class="lesson-head">
-    <span class="eyebrow" style="color:var(--s-${l.s})">${esc(SUBJ[l.s].n)} · Week ${Math.floor(di/7)+1} · ${esc(fmtLong.format(dateOf(di)))}</span>
+    <span class="eyebrow" style="color:var(--s-${l.s})">${esc(SUBJ[l.s].n)} · ${STAGES[stageOf(S,id)]}</span>
     <h1>${esc(l.t)}</h1>
     <div class="row">${confPill(conf)} ${done?`<span class="conf c3">Completed</span>`:""}
       <button class="btn ${done?"":"primary"}" data-act="lessondone" data-id="${id}">${done?"Mark not complete":"Mark lesson complete (+"+l.c.length+" cards)"}</button></div>
@@ -440,7 +449,7 @@ const EXAMS = ["Diagnostic","AAMC Sample Test","AAMC Practice Exam 1","AAMC Prac
 const flTotal = f => (+f.cp)+(+f.cars)+(+f.bb)+(+f.ps);
 let delArm = null;
 function flChart(list){
-  if(list.length===0) return `<p class="empty">No scores yet. Your diagnostic on Nov 7 is the first data point.</p>`;
+  if(list.length===0) return `<p class="empty">No scores yet. Add your Nov 13 diagnostic as the first data point.</p>`;
   const W2=640,H=230,pl=40,pr=16,pt=16,pb=34;
   const tot = list.map(flTotal);
   const lo = Math.min(495, Math.floor((Math.min(...tot)-3)/5)*5), hi = 528;
@@ -465,7 +474,7 @@ function vScores(){
   const sname = s => s==="CARS"?"CARS":SUBJ[s].n;
   const agg = {}; S.l.qb.forEach(r=>{ agg[r.subj]=agg[r.subj]||{n:0,c:0}; agg[r.subj].n+=+r.n; agg[r.subj].c+=+r.c; });
   const sec = v => { const n=+v; const col = n>=130?"var(--good)":n>=127?"var(--warn)":"var(--bad)"; return `<td class="n" style="color:${col}">${n}</td>`; };
-  const del = (kind,id) => `<button class="btn ghost small" data-act="del" data-kind="${kind}" data-id="${id}">${delArm===kind+id?"Confirm delete":"Delete"}</button>`;
+  const del = delBtn;
   const today = todayIso();
   return `
   <section class="hero"><div class="hero-l"><span class="eyebrow">Goal: 520 · 130 per section</span><h1>Scores</h1>
@@ -532,7 +541,7 @@ function vTutor(){
   const sugg = ["Explain the Bohr effect like I've never seen it","Quiz me on amino acid pKas, one at a time","I keep mixing up SN1 and SN2. Help me fix that","Give me a mnemonic for the anterior pituitary hormones","Walk me through a CARS passage strategy with a short example","What should I review this week based on my weak spots?"];
   return `
   <section class="hero"><div class="hero-l"><span class="eyebrow">Your free private tutor</span><h1>Tutor</h1>
-  <p class="muted">Ask for explanations, mnemonics, or a quiz. It knows which lessons you've marked as weak. The conversation isn't saved.</p></div></section>
+  <p class="muted">Ask for explanations, mnemonics, or a quiz. It knows your diagnostic and which lessons you've marked as weak. The conversation isn't saved.</p></div></section>
   <section class="card">
     <div class="chat" id="chat">${chat.length?chat.map(m=>`<div class="msg ${m.role==="user"?"u":"a"}">${esc(m.shown||m.content)}</div>`).join(""):`<div class="chips">${sugg.map(s=>`<button class="chip" data-act="ask" data-v="${esc(s)}">${esc(s)}</button>`).join("")}</div>`}</div>
     <form data-form="chat" class="row" style="align-items:flex-end">
@@ -543,83 +552,61 @@ function vTutor(){
   </section>`;
 }
 
-function vGuide(){
-  return `
-  <section class="hero"><div class="hero-l"><span class="eyebrow">Read this first</span><h1>How this course works</h1>
-  <p class="muted">A free prep course built around how memory actually works, for someone who has always crammed.</p></div></section>
-  <div class="grid2 even guide">
-    <section class="card"><h2>Do these this week</h2><ul>
-      <li><b>Register for April 17 now.</b> It's a real AAMC test date, and spring seats go fast. <a href="https://students-residents.aamc.org/applying-medical-school/article/mcat-testing-calendar-score-release-dates/" target="_blank" rel="noopener">AAMC test calendar</a></li>
-      <li><b>Check the AAMC Fee Assistance Program.</b> If you qualify, it cuts the registration fee and gives you the AAMC Official Prep materials for free.</li>
-      <li><b>Open this page on your phone and laptop</b> while signed in to Claude. Your checkmarks, cards and scores sync to your account (see the pill at the top).</li>
-      <li><b>Do the Nov 1 lesson</b>, then the diagnostic on Saturday Nov 7.</li></ul></section>
-    <section class="card"><h2>The daily rhythm</h2><ul>
-      <li><b>Every day:</b> flashcards (30–45 min). This is what replaces cramming.</li>
-      <li><b>School weeks:</b> about 2.5–3.5 h: one lesson, flashcards, one CARS passage.</li>
-      <li><b>Finals (Dec 6–19, adjust if yours differ):</b> about 1–1.5 h, light P/S reading.</li>
-      <li><b>Winter break:</b> 4–6 h days. This is where you catch up fast.</li>
-      <li><b>From Jan 10:</b> add a UWorld block on weekdays.</li>
-      <li><b>From Feb 13:</b> AAMC full-length most Saturdays, full review Sundays.</li></ul></section>
-    <section class="card"><h2>What to buy, and when</h2><ul>
-      <li><b>Free now:</b> Khan Academy MCAT videos (YouTube), OpenStax textbooks, Jack Westin's daily CARS passage, r/Mcat, Anki decks. Plus everything on this page.</li>
-      <li><b>AAMC Official Prep</b> (buy by mid-January): the Sample Test and Practice Exam 1 are free; Practice Exams 2–6, the question packs (Bio ×2, Chem, Phys, CARS ×2) and Section Bank Vols 1–2 cost money. These are the most important things you'll buy.</li>
-      <li><b>UWorld</b>: activate around Jan 10 for access through Apr 17 (about 14 weeks).</li>
-      <li>If money is tight, rank them: AAMC full-lengths, then Section Bank, then UWorld, then question packs.</li></ul></section>
-    <section class="card"><h2>Rules for a recovering crammer</h2><ul>
-      <li><b>Never skip flashcards.</b> Ten minutes on a bad day still beats zero.</li>
-      <li><b>Test before you feel ready.</b> Retrieval is the studying; rereading is not.</li>
-      <li><b>Rate confidence honestly.</b> Red and yellow lessons come back in second-pass days.</li>
-      <li><b>Every miss goes in the Error Log</b> with why you missed it. Then make it a card.</li>
-      <li><b>Fall behind? Don't restart.</b> Use Catch-up. Lessons first; old CARS and UWorld blocks can be skipped.</li></ul></section>
-    <section class="card"><h2>What a path to 520 looks like</h2>
-      <p>Rough checkpoints, not promises: a diagnostic in the 490s–500s is normal before content. With content done and honest review, people often reach the low 510s on the first AAMC exams in February and climb into the high 510s–520s by Practice Exams 4–6.</p>
-      <p>The biggest gains come from reviewing full-lengths deeply, not from taking more of them. If you're under 510 by early March, tell the Tutor your section scores and ask it to help you re-plan.</p></section>
-    <section class="card"><h2>Backup</h2>
-      <p class="muted small">Progress syncs to your Claude account. If the top pill says "this device only", copy a backup code now and then and paste it on your other device.</p>
-      <div class="row"><button class="btn" data-act="backup">Copy backup code</button></div>
-      <form data-form="restore" class="f" style="grid-template-columns:1fr"><label class="fl" for="rb">Restore from backup code<textarea class="in" id="rb" name="code" placeholder="Paste the code here"></textarea></label><button class="btn" type="submit">Restore</button></form></section>
-  </div>`;
-}
-
 // ===== Router =====
-function route(){ const h=(location.hash||"#today").slice(1); return h||"today"; }
+function route(){ return (location.hash||"#today").slice(1)||"today"; }
+const VIEWS = {today:vToday,calendar:vCalendar,content:vContent,anki:vAnki,review:vReview,scores:vScores,tutor:vTutor,settings:vSettings};
 function render(){
-  const r = route();
-  const tab = r.startsWith("lesson-") ? "course" : r;
+  const r=route(), tab=r.startsWith("lesson-")?"content":r==="review"?"anki":r;
   document.querySelectorAll("#tabs a").forEach(a=>{ if(a.getAttribute("href")==="#"+tab) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
-  const due = dueIds().length, b = document.getElementById("dueBadge");
-  b.hidden = !due; b.textContent = due;
-  document.getElementById("daysLeft").textContent = Math.max(0, EXAM_IDX - todayIdx());
-  const html = r.startsWith("lesson-") ? vLesson(r.slice(7))
-    : r==="plan"?vPlan(): r==="course"?vCourse(): r==="review"?vReview(): r==="scores"?vScores(): r==="tutor"?vTutor(): r==="guide"?vGuide(): vToday();
-  view.innerHTML = html;
-  const ch = document.getElementById("chat"); if(ch) ch.scrollTop = ch.scrollHeight;
+  document.getElementById("daysLeft").textContent = Math.max(0,diffD(todayIso(),EXAM));
+  view.innerHTML = r.startsWith("lesson-") ? vLesson(r.slice(7)) : (VIEWS[r]||vToday)();
+  const ch=document.getElementById("chat"); if(ch) ch.scrollTop=ch.scrollHeight;
 }
-let lastRoute = route();
+let lastRoute=route();
 window.addEventListener("hashchange",()=>{
-  const r = route();
-  if(r==="review" && lastRoute!=="review"){ rv.q=null; rv.show=false; }
+  const r=route();
+  if(r==="review"&&lastRoute!=="review"){ rv.q=null; rv.show=false; }
   if(r!==lastRoute) window.scrollTo(0,0);
-  lastRoute = r; render();
+  lastRoute=r; delArm=null; render();
 });
 
 // ===== Actions =====
+view.addEventListener("input",e=>{ if(e.target.id==="dump"){ dumpText=e.target.value; window.claude?.hot?.snapshot(()=>({dumpText})); } });
 view.addEventListener("change",e=>{
-  const el = e.target;
-  if(el.dataset.act==="task"){
-    const i=+el.dataset.i, t=ALL_TASKS[i].find(x=>x.id===el.dataset.id);
-    if(t){ setDone(i,t,el.checked); render(); }
-  }
+  const el=e.target, a=el.dataset.act;
+  if(a==="task"){ const iso=el.dataset.iso, t=dayTasks(iso).find(x=>x.id===el.dataset.id) || (el.dataset.id.startsWith("L:")?{id:el.dataset.id,lesson:el.dataset.id.slice(2)}:null);
+    if(t){ setDone(iso,t,el.checked); render(); } }
+  else if(a==="todo"){ const t=S.f.todos.find(x=>x.id===el.dataset.id); if(t){ t.done=el.checked; save("f"); render(); } }
+  else if(a==="habit"){ const h=S.p.set.habits[+el.dataset.i], iso=el.dataset.iso; const l=(S.f.habits[iso]||[]).filter(x=>x!==h); if(el.checked) l.push(h); S.f.habits[iso]=l;
+    Object.keys(S.f.habits).sort().slice(0,-60).forEach(k=>delete S.f.habits[k]); save("f"); }
+  else if(a==="stage"){ const id=el.dataset.id, s=+el.value;
+    if(s===0){ delete S.p.lessons[id]; delete S.p.st[id]; }
+    else { if(!S.p.lessons[id]) S.p.lessons[id]=addD(todayIso(),-1); S.p.st[id]={s,next:s<4?addD(todayIso(),GAP[s]):null}; }
+    save("p"); render(); }
+  else if(a==="set"){ const k=el.dataset.k; let v=el.value;
+    if(k==="habits") v=v.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);
+    else if(el.type==="number"){ v=Math.min(12,Math.max(0,+v||0)); }
+    else if((el.type==="date"||el.type==="time") && !v) return;
+    S.p.set[k]=v; save("p"); softRender(); }
 });
 view.addEventListener("click",async e=>{
-  const el = e.target.closest("[data-act]"); if(!el || el.dataset.act==="task") return;
-  const a = el.dataset.act;
-  if(a==="day"){ const d=+el.dataset.d; viewIdx = d===0?Math.max(0,Math.min(todayIdx(),NDAYS-1)):Math.max(0,Math.min(NDAYS-1,viewIdx+d)); render(); }
+  const el=e.target.closest("[data-act]"); if(!el || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
+  const a=el.dataset.act;
+  if(a==="day"){ const d=+el.dataset.d; viewDay = d===0?null:addD(viewDay||todayIso(),d); render(); }
+  else if(a==="month"){ const d=dateOf(calMonth+"-01"); d.setMonth(d.getMonth()+ +el.dataset.d); calMonth=isoOf(d).slice(0,7); render(); }
+  else if(a==="sel"){ calSel=el.dataset.iso; calMonth=calSel.slice(0,7); render(); }
+  else if(a==="openday"){ viewDay=calSel; location.hash="#today"; }
+  else if(a==="skip"){ const ev=S.f.events.find(x=>x.id===el.dataset.id); if(ev){ ev.skip=(ev.skip||[]).concat(calSel); save("f"); render(); } }
+  else if(a==="parse"){ parseDump(); }
+  else if(a==="accept"){ S.f.events.push(...dumpState.events); S.f.todos.push(...dumpState.todos); save("f"); dumpState={st:"idle"}; dumpText=""; toast("Added to your calendar"); render(); }
+  else if(a==="discard"){ dumpState={st:"idle"}; render(); }
   else if(a==="cf"){ courseFilter=el.dataset.v; render(); }
-  else if(a==="cs"){ courseSort=el.dataset.v; render(); }
   else if(a==="flip"){ el.classList.toggle("open"); }
   else if(a==="conf"){ S.p.conf[el.dataset.id]=+el.dataset.v; save("p"); render(); }
-  else if(a==="lessondone"){ const id=el.dataset.id; if(S.p.lessons[id]) delete S.p.lessons[id]; else { S.p.lessons[id]=todayIso(); toast(`${LESSON[id].c.length} cards added to your Review deck`); } save("p"); render(); }
+  else if(a==="lessondone"){ const id=el.dataset.id; setLesson(id,!S.p.lessons[id]); render(); }
+  else if(a==="del"){ const kind=el.dataset.kind, id=el.dataset.id, key=kind+id; if(delArm!==key){ delArm=key; render(); return; }
+    if(kind==="event"){ S.f.events=S.f.events.filter(x=>x.id!==id); save("f"); } else if(kind==="todo"){ S.f.todos=S.f.todos.filter(x=>x.id!==id); save("f"); } else { S.l[kind]=S.l[kind].filter(x=>x.id!==id); save("l"); }
+    delArm=null; render(); }
   else if(a==="reveal"){ rv.show=true; render(); }
   else if(a==="grade"){ grade(+el.dataset.g); }
   else if(a==="restudy"){ const lim=addDaysIso(3), m=deck(); rv.q=Object.keys(m).filter(k=>S.c.s[k]&&S.c.s[k].d<=lim); rv.show=false; render(); }
@@ -628,7 +615,6 @@ view.addEventListener("click",async e=>{
     S.l.qb.push({id:uid(),date:todayIso(),src:"Quiz me",subj:LESSON[el.dataset.id].s==="SKL"?"PS":LESSON[el.dataset.id].s,n:1,c:(+el.dataset.j===qq.answer)?1:0}); compactQuiz(); save("l"); render(); }
   else if(a==="q2err"){ const l=LESSON[el.dataset.id], q=QZ[el.dataset.id].qs[+el.dataset.q];
     S.l.err.push({id:uid(),date:todayIso(),src:"Quiz me",subj:l.s==="SKL"?"PS":l.s,why:"Content gap",topic:l.t,fix:q.explanation.slice(0,400)}); save("l"); el.disabled=true; el.textContent="Added"; toast("Added to your Error Log"); }
-  else if(a==="del"){ const key=el.dataset.kind+el.dataset.id; if(delArm!==key){ delArm=key; render(); return; } S.l[el.dataset.kind]=S.l[el.dataset.kind].filter(x=>x.id!==el.dataset.id); delArm=null; save("l"); render(); }
   else if(a==="err2card"){ const er=S.l.err.find(x=>x.id===el.dataset.id); rv.prefill={q:er.topic+": what's the key point?",a:er.fix,s:er.subj==="CARS"?"SKL":er.subj}; location.hash="#review"; }
   else if(a==="ask"){ sendChat(el.dataset.v); }
   else if(a==="clearchat"){ chat=[]; render(); }
@@ -643,12 +629,17 @@ function compactQuiz(){
 view.addEventListener("submit",e=>{
   e.preventDefault();
   const f = e.target, fd = Object.fromEntries(new FormData(f).entries()), kind = f.dataset.form;
-  if(kind==="fl"){ S.l.fl.push({id:uid(),date:fd.date,exam:fd.exam,cp:+fd.cp,cars:+fd.cars,bb:+fd.bb,ps:+fd.ps}); save("l"); toast("Score saved"); render(); }
+  if(kind==="todo"){ const t=fd.t.trim(); if(t){ S.f.todos.push({id:uid(),t,date:viewDay||todayIso(),done:false}); S.f.todos=S.f.todos.filter(x=>!x.done||x.date>=addD(todayIso(),-30)); save("f"); render(); } }
+  else if(kind==="event"){ const days=[0,1,2,3,4,5,6].filter(i=>fd["d"+i]); const ev=cleanEvent(Object.assign({},fd,{days}));
+    if(!ev){ toast("Give it a name and a date"); return; }
+    if(ev.start && ev.end && ev.end<=ev.start){ toast("End time has to be after start time"); return; }
+    S.f.events.push(ev); save("f"); calSel=ev.date; calMonth=ev.date.slice(0,7); toast("Event added"); render(); }
+  else if(kind==="fl"){ S.l.fl.push({id:uid(),date:fd.date,exam:fd.exam,cp:+fd.cp,cars:+fd.cars,bb:+fd.bb,ps:+fd.ps}); save("l"); toast("Score saved"); render(); }
   else if(kind==="qb"){ if(+fd.c>+fd.n){ toast("Correct can't be more than questions"); return; } S.l.qb.push({id:uid(),date:fd.date,src:fd.src,subj:fd.subj,n:+fd.n,c:+fd.c}); save("l"); toast("Block logged"); render(); }
   else if(kind==="err"){ S.l.err.push({id:uid(),date:fd.date,src:fd.src,subj:fd.subj,why:fd.why,topic:fd.topic,fix:fd.fix}); if(S.l.err.length>600) S.l.err=S.l.err.slice(-600); save("l"); toast("Added to your Error Log"); render(); }
   else if(kind==="card"){ S.c.custom=S.c.custom||[]; S.c.custom.push({id:"u"+uid(),q:fd.q,a:fd.a,s:fd.s}); rv.prefill=null; save("c"); rv.q=null; toast("Card added; it's due today"); render(); }
   else if(kind==="chat"){ if(fd.q && fd.q.trim()) sendChat(fd.q.trim()); }
-  else if(kind==="restore"){ try{ const v=JSON.parse(decodeURIComponent(escape(atob(fd.code.trim())))); ["p","c","l"].forEach(k=>{ if(v[k]){ S[k]=normalize(k,v[k]); save(k); } }); toast("Progress restored"); render(); }catch(err){ toast("That code didn't work. Copy the whole code and try again."); } }
+  else if(kind==="restore"){ try{ const v=JSON.parse(decodeURIComponent(escape(atob(fd.code.trim())))); KEYS.forEach(k=>{ if(v[k]){ S[k]=normalize(k,v[k]); save(k); } }); toast("Progress restored"); render(); }catch(err){ toast("That code didn't work. Copy the whole code and try again."); } }
 });
 document.addEventListener("keydown",e=>{
   if(route()!=="review") return;
@@ -667,9 +658,6 @@ function grade(g){
   S.c.s[id] = st;
   rv.q.shift(); if(g===1) rv.q.push(id);
   rv.show = false;
-  // mark today's flashcard task done when the session is cleared
-  const ti = todayIdx();
-  if(rv.q.length===0 && ti>=0 && ti<NDAYS){ S.p.done[todayIso()+"|cards"]=1; save("p"); toast("Deck cleared. Today's flashcards are checked off."); }
   save("c"); render();
 }
 
@@ -714,7 +702,7 @@ async function sendChat(text){
   const s = await getSample();
   if(!s){ sampleAvail=false; render(); return; }
   const first = chat.length===0;
-  const content = first ? `You are a warm, sharp MCAT tutor for a pre-med student aiming for a 520 on April 17, 2027. They're taking biochemistry now and have always crammed, so they forget things; teach for long-term retention. Be concise (under 200 words unless they ask for more). Explain with intuition first, then the testable rule. Often end with one quick question that makes them retrieve what you just taught. Use plain text with short paragraphs or simple dashes; no markdown headers, tables or LaTeX. ${weakContext()}\n\nStudent: ${text}` : text;
+  const content = first ? `You are a warm, sharp MCAT tutor for a pre-med student aiming for a 520 on April 16, 2027. They have taken courses up through biochemistry but remember little of it. Their Nov 13 diagnostic was 483 (C/P 121, CARS 121, B/B 118, P/S 123); teach for long-term retention. Be concise (under 200 words unless they ask for more). Explain with intuition first, then the testable rule. Often end with one quick question that makes them retrieve what you just taught. Use plain text with short paragraphs or simple dashes; no markdown headers, tables or LaTeX. ${weakContext()}\n\nStudent: ${text}` : text;
   chat.push({role:"user",content,shown:text});
   chat.push({role:"assistant",content:""});
   chatBusy = true; render();
@@ -732,6 +720,5 @@ async function sendChat(text){
 }
 
 // ===== Boot =====
-render();
-initDb();
-(async()=>{ const s = await getSample(); if(s===null && window.claude){ sampleAvail=false; if(["tutor"].includes(route())||route().startsWith("lesson-")) render(); } else if(s) sampleAvail=true; })();
+function boot(d){ if(d&&d.dumpText) dumpText=d.dumpText; render(); initDb(); }
+if(window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
