@@ -120,7 +120,7 @@ function tasksFor(iso,S,plan,today){
   const anki = () => add("anki","Anki","Anki: all reviews, then new cards","Reviews first. New cards only from topics you've learned.",+set.ankiMin);
   if(iso===EXAM){ add("exam","Exam","MCAT test day","Eat breakfast, arrive early, take every break.",0); return out; }
   if(iso===addD(EXAM,-1)){ add("rest","Rest","No studying","Pack your ID and snacks. Sleep on your test-day schedule.",0); return out; }
-  if(HOLIDAYS[iso]){ anki(); return out; }
+  if(HOLIDAYS[iso]){ anki(); add("cars","CARS","Jack Westin: daily passage","Holiday or not, keep the streak.",20); return out; }
   // One-time tasks stay on today's list until they're checked off.
   const doneOn = id => Object.keys(S.p.done).find(k=>k.endsWith("|"+id));
   Object.entries(ONCE).forEach(([day,list])=>list.forEach(([id,t,d,m])=>{
@@ -132,12 +132,12 @@ function tasksFor(iso,S,plan,today){
   if(FULLS[addD(iso,-1)]){ add("flrev","Review",`Review: ${FULLS[addD(iso,-1)]}`,"Every question, right or wrong. Log each miss and why.",240); return out; }
   if(ph===4){
     add("sheets","Review","Your one-page sheets","Equations, amino acids, metabolism map, P/S terms. Nothing new.",75);
-    add("cars","CARS","CARS: 2 passages","Stay warm. No full-lengths.",30);
+    add("cars","CARS","Jack Westin: daily passage + 1 more","Stay warm. No full-lengths.",30);
     return out;
   }
   const past = iso<today;
   const lessons = past ? ORDER.filter(id=>S.p.lessons[id]===iso) : (plan[iso]||[]);
-  lessons.forEach(id=>add("L:"+id,SUBJ[LESSON[id].s].n,LESSON[id].t,`${readText(id)}. Then recall cards, Quiz me, and unsuspend this topic in Anki.`,LESSON[id].s==="SKL"&&!KAP[id]?30:75,{lesson:id}));
+  lessons.forEach(id=>add("L:"+id,SUBJ[LESSON[id].s].n,LESSON[id].t,`${readText(id)}${notesText(id)?` (${notesText(id)})`:""}. Then recall cards, Quiz me, and unsuspend this topic in Anki.`,LESSON[id].s==="SKL"&&!KAP[id]?30:75,{lesson:id}));
   // Reviews: everything overdue lands on today; future days show what falls due then.
   const due = Object.keys(S.p.st).filter(id=>{
     if(!LESSON[id]) return false;
@@ -146,7 +146,7 @@ function tasksFor(iso,S,plan,today){
     return n && (iso===today ? n<=iso : iso>today && n===iso);
   }).slice(0,6);
   due.forEach(id=>add("R:"+id,"Content review",`Review: ${LESSON[id].t}`,"Recall from memory first, then check the notes. Do a few questions.",20,{review:id}));
-  add("cars","CARS","CARS: 3 passages + review","Say the author's main point before reading the questions.",50);
+  add("cars","CARS","Jack Westin: daily passage + 2 more","Say the author's main point before reading the questions, then review every answer.",50);
   const uw = uwTarget(iso,S,today);
   if(uw) add("uw","UWorld",`UWorld: ${uw} questions + review`, ph===1 ? "Untimed, on topics you've covered. Read every explanation and log misses." : "Timed. Review every question, right or wrong.", Math.round(uw*3.2), {n:uw});
   if(ph===3){

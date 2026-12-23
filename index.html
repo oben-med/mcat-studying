@@ -1277,6 +1277,14 @@ const KAP = {
   "bio-cell":"BIO1","bio-micro":"BIO1","bio-divide":"BIO2","bio-repro":"BIO2","bio-embryo":"BIO3","bio-nerve":"BIO4","bio-endo":"BIO5","bio-resp":"BIO6","bio-cardio":"BIO7","bio-immune":"BIO8","bio-digest":"BIO9","bio-renal":"BIO10","bio-musc":"BIO11","bio-gen":"BIO12","bio-evo":"BIO12"
 };
 const chapters = id => (KAP[id]||"").split(" ").filter(Boolean).map(c=>{ const [,b,n]=c.match(/^([A-Z]+)(\d+)$/); return {b,n:+n,t:CHAPTERS[b][n-1]}; });
+// ===== Page numbers (as a PDF viewer counts them) in the two free note sets =====
+const SHEET_BASE = {GC:3,OC:15,BIO:27,BC:39,PM:63}; // review sheets: one page per Kaplan chapter
+const PS_SHEETS = {"ps-sense":"53","ps-percept":"53, 55","ps-cog":"55","ps-memory":"54","ps-learn":"54","ps-emotion":"56","ps-motiv":"56-57","ps-disorder":"58","ps-identity":"57","ps-socpsych":"59-61","ps-socstruct":"62","ps-inequal":"62-63"};
+const PS_NOTES = {"ps-sense":"9-36","ps-percept":"39-59","ps-memory":"60-72","ps-cog":"73-90","ps-emotion":"91-105","ps-motiv":"137-156","ps-disorder":"156-175","ps-socpsych":"176-196, 222-250","ps-learn":"197-211","ps-identity":"212-221","ps-socstruct":"250-270, 296-302","ps-inequal":"271-295, from 303"};
+function notesText(id){
+  const sheets = chapters(id).map(x=>SHEET_BASE[x.b]+x.n).join(", ") || PS_SHEETS[id];
+  return [sheets?`Review sheets p. ${sheets}`:"", PS_NOTES[id]?`Khan notes p. ${PS_NOTES[id]}`:""].filter(Boolean).join(" · ");
+}
 function readText(id){
   const c=chapters(id);
   if(c.length) return "Kaplan "+c.map(x=>`${BOOKS[x.b]} ch ${x.n}`).join(" + ");
@@ -1442,7 +1450,7 @@ function tasksFor(iso,S,plan,today){
   const anki = () => add("anki","Anki","Anki: all reviews, then new cards","Reviews first. New cards only from topics you've learned.",+set.ankiMin);
   if(iso===EXAM){ add("exam","Exam","MCAT test day","Eat breakfast, arrive early, take every break.",0); return out; }
   if(iso===addD(EXAM,-1)){ add("rest","Rest","No studying","Pack your ID and snacks. Sleep on your test-day schedule.",0); return out; }
-  if(HOLIDAYS[iso]){ anki(); return out; }
+  if(HOLIDAYS[iso]){ anki(); add("cars","CARS","Jack Westin: daily passage","Holiday or not, keep the streak.",20); return out; }
   // One-time tasks stay on today's list until they're checked off.
   const doneOn = id => Object.keys(S.p.done).find(k=>k.endsWith("|"+id));
   Object.entries(ONCE).forEach(([day,list])=>list.forEach(([id,t,d,m])=>{
@@ -1454,12 +1462,12 @@ function tasksFor(iso,S,plan,today){
   if(FULLS[addD(iso,-1)]){ add("flrev","Review",`Review: ${FULLS[addD(iso,-1)]}`,"Every question, right or wrong. Log each miss and why.",240); return out; }
   if(ph===4){
     add("sheets","Review","Your one-page sheets","Equations, amino acids, metabolism map, P/S terms. Nothing new.",75);
-    add("cars","CARS","CARS: 2 passages","Stay warm. No full-lengths.",30);
+    add("cars","CARS","Jack Westin: daily passage + 1 more","Stay warm. No full-lengths.",30);
     return out;
   }
   const past = iso<today;
   const lessons = past ? ORDER.filter(id=>S.p.lessons[id]===iso) : (plan[iso]||[]);
-  lessons.forEach(id=>add("L:"+id,SUBJ[LESSON[id].s].n,LESSON[id].t,`${readText(id)}. Then recall cards, Quiz me, and unsuspend this topic in Anki.`,LESSON[id].s==="SKL"&&!KAP[id]?30:75,{lesson:id}));
+  lessons.forEach(id=>add("L:"+id,SUBJ[LESSON[id].s].n,LESSON[id].t,`${readText(id)}${notesText(id)?` (${notesText(id)})`:""}. Then recall cards, Quiz me, and unsuspend this topic in Anki.`,LESSON[id].s==="SKL"&&!KAP[id]?30:75,{lesson:id}));
   // Reviews: everything overdue lands on today; future days show what falls due then.
   const due = Object.keys(S.p.st).filter(id=>{
     if(!LESSON[id]) return false;
@@ -1468,7 +1476,7 @@ function tasksFor(iso,S,plan,today){
     return n && (iso===today ? n<=iso : iso>today && n===iso);
   }).slice(0,6);
   due.forEach(id=>add("R:"+id,"Content review",`Review: ${LESSON[id].t}`,"Recall from memory first, then check the notes. Do a few questions.",20,{review:id}));
-  add("cars","CARS","CARS: 3 passages + review","Say the author's main point before reading the questions.",50);
+  add("cars","CARS","Jack Westin: daily passage + 2 more","Say the author's main point before reading the questions, then review every answer.",50);
   const uw = uwTarget(iso,S,today);
   if(uw) add("uw","UWorld",`UWorld: ${uw} questions + review`, ph===1 ? "Untimed, on topics you've covered. Read every explanation and log misses." : "Timed. Review every question, right or wrong.", Math.round(uw*3.2), {n:uw});
   if(ph===3){
@@ -1848,7 +1856,7 @@ function vLesson(id){
   const l = LESSON[id]; if(!l) return `<p>Lesson not found. <a href="#content">Back to Content</a></p>`;
   const done = !!S.p.lessons[id], conf = S.p.conf[id]||0;
   const yt = "https://www.youtube.com/results?search_query="+encodeURIComponent("Khan Academy MCAT "+l.t.replace(/[:,]/g," "));
-  const res = [`<li><b>Read: ${esc(readText(id))}</b>${chapters(id).length?` <span class="muted small">(${chapters(id).map(c=>esc(c.t)).join("; ")})</span>`:""}</li>`, `<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
+  const res = [notesText(id)?`<li><b>${esc(notesText(id))}</b> <span class="muted small">(PDF page numbers)</span></li>`:"", `<li><b>Read: ${esc(readText(id))}</b>${chapters(id).length?` <span class="muted small">(${chapters(id).map(c=>esc(c.t)).join("; ")})</span>`:""}</li>`, `<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
   if(l.s==="PS") res.push(`<li>You have no Kaplan P/S book, so use the free Khan Academy videos plus the Pankow cards.</li>`);
   if(id==="skl-cars") res.push(`<li><a href="https://jackwestin.com/" target="_blank" rel="noopener">Jack Westin</a>: a free CARS passage every day.</li>`);
   const qz = QZ[id]||{st:"idle"};

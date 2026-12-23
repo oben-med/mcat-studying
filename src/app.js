@@ -333,7 +333,7 @@ function vLesson(id){
   const l = LESSON[id]; if(!l) return `<p>Lesson not found. <a href="#content">Back to Content</a></p>`;
   const done = !!S.p.lessons[id], conf = S.p.conf[id]||0;
   const yt = "https://www.youtube.com/results?search_query="+encodeURIComponent("Khan Academy MCAT "+l.t.replace(/[:,]/g," "));
-  const res = [`<li><b>Read: ${esc(readText(id))}</b>${chapters(id).length?` <span class="muted small">(${chapters(id).map(c=>esc(c.t)).join("; ")})</span>`:""}</li>`, `<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
+  const res = [notesText(id)?`<li><b>${esc(notesText(id))}</b> <span class="muted small">(PDF page numbers)</span></li>`:"", `<li><b>Read: ${esc(readText(id))}</b>${chapters(id).length?` <span class="muted small">(${chapters(id).map(c=>esc(c.t)).join("; ")})</span>`:""}</li>`, `<li><a href="${yt}" target="_blank" rel="noopener">Watch: Khan Academy MCAT videos on this topic</a> <span class="muted small">(free, YouTube search)</span></li>`];
   if(l.s==="PS") res.push(`<li>You have no Kaplan P/S book, so use the free Khan Academy videos plus the Pankow cards.</li>`);
   if(id==="skl-cars") res.push(`<li><a href="https://jackwestin.com/" target="_blank" rel="noopener">Jack Westin</a>: a free CARS passage every day.</li>`);
   const qz = QZ[id]||{st:"idle"};

@@ -15,6 +15,14 @@ const KAP = {
   "bio-cell":"BIO1","bio-micro":"BIO1","bio-divide":"BIO2","bio-repro":"BIO2","bio-embryo":"BIO3","bio-nerve":"BIO4","bio-endo":"BIO5","bio-resp":"BIO6","bio-cardio":"BIO7","bio-immune":"BIO8","bio-digest":"BIO9","bio-renal":"BIO10","bio-musc":"BIO11","bio-gen":"BIO12","bio-evo":"BIO12"
 };
 const chapters = id => (KAP[id]||"").split(" ").filter(Boolean).map(c=>{ const [,b,n]=c.match(/^([A-Z]+)(\d+)$/); return {b,n:+n,t:CHAPTERS[b][n-1]}; });
+// ===== Page numbers (as a PDF viewer counts them) in the two free note sets =====
+const SHEET_BASE = {GC:3,OC:15,BIO:27,BC:39,PM:63}; // review sheets: one page per Kaplan chapter
+const PS_SHEETS = {"ps-sense":"53","ps-percept":"53, 55","ps-cog":"55","ps-memory":"54","ps-learn":"54","ps-emotion":"56","ps-motiv":"56-57","ps-disorder":"58","ps-identity":"57","ps-socpsych":"59-61","ps-socstruct":"62","ps-inequal":"62-63"};
+const PS_NOTES = {"ps-sense":"9-36","ps-percept":"39-59","ps-memory":"60-72","ps-cog":"73-90","ps-emotion":"91-105","ps-motiv":"137-156","ps-disorder":"156-175","ps-socpsych":"176-196, 222-250","ps-learn":"197-211","ps-identity":"212-221","ps-socstruct":"250-270, 296-302","ps-inequal":"271-295, from 303"};
+function notesText(id){
+  const sheets = chapters(id).map(x=>SHEET_BASE[x.b]+x.n).join(", ") || PS_SHEETS[id];
+  return [sheets?`Review sheets p. ${sheets}`:"", PS_NOTES[id]?`Khan notes p. ${PS_NOTES[id]}`:""].filter(Boolean).join(" · ");
+}
 function readText(id){
   const c=chapters(id);
   if(c.length) return "Kaplan "+c.map(x=>`${BOOKS[x.b]} ch ${x.n}`).join(" + ");
