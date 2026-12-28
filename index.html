@@ -230,6 +230,10 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 #agentList ul{margin:6px 0;padding-left:18px;font-size:13px;white-space:normal}
 #agentForm{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}
 #agentForm textarea{flex:1;min-height:0;resize:none;font-size:16px}
+.slot:has(input){grid-template-columns:104px minmax(0,1fr) 22px;align-items:center}
+.tl .slot input{margin:0;width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
+.tl .slot.done{opacity:.55}
+.tl .slot.done span:not(.num){text-decoration:line-through}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
@@ -1514,13 +1518,13 @@ function timeline(iso,tasks,S){
   fixed.forEach(f=>{ if(f.s-cur>=20) gaps.push([cur,f.s]); cur=Math.max(cur,f.e); });
   if(bed-30-cur>=20) gaps.push([cur,bed-30]);
   const blocks=[]; let g=0;
-  const first = t => t.id==="anki"?0 : t.id==="cars"?1 : 2; // Anki and CARS while fresh
+  const first = t => t.id==="setup"?-1 : t.id==="anki"?0 : t.id==="cars"?1 : 2; // Anki and CARS while fresh
   tasks.filter(t=>!t.extra&&t.m).sort((a,b)=>first(a)-first(b)).forEach(t=>{
     let need=t.m;
     while(need>0 && g<gaps.length){
       const [s,e]=gaps[g], len=Math.min(need,e-s,120);
       if(len<Math.min(20,need)){ g++; continue; }
-      blocks.push({s,e:s+len,t:t.t+(len<need||need<t.m?" (part)":""),kind:"study"});
+      blocks.push({s,e:s+len,t:t.t+(len<need||need<t.m?" (part)":""),kind:"study",task:t});
       need-=len; gaps[g][0]=s+len+10;
       if(need<20 && len<t.m) need=0; // no tiny leftover blocks
     }
@@ -1724,7 +1728,7 @@ function vToday(){
       <section class="card">
         <div class="card-h"><h2>Schedule</h2><a class="btn ghost small" href="#calendar">Add event</a></div>
         ${ev.filter(e=>!e.start).map(e=>`<p class="wk-note">${esc(e.title)} (all day)</p>`).join("")}
-        ${tl.length?`<div class="tl">${tl.map(b=>`<div class="slot ${b.kind}"><span class="num">${clock(b.s)}–${clock(b.e)}</span><span>${esc(b.t)}</span></div>`).join("")}</div>`:`<p class="empty">Nothing on the clock.</p>`}
+        ${tl.length?`<div class="tl">${tl.map((b,i)=>`<div class="slot ${b.kind}${b.task&&isDone(iso,b.task)?" done":""}"><span class="num">${clock(b.s)}–${clock(b.e)}</span><span>${esc(b.t)}</span>${b.task?`<input type="checkbox" id="sl-${i}" data-act="task" data-iso="${iso}" data-id="${esc(b.task.id)}" aria-label="Done: ${esc(b.task.t)}" ${isDone(iso,b.task)?"checked":""} ${iso>today?"disabled":""}>`:""}</div>`).join("")}</div>`:`<p class="empty">Nothing on the clock.</p>`}
       </section>
       <section class="card"><h3>Daily basics</h3>
         <div class="tasks">${set.habits.map((h,i)=>`<div class="task"><input type="checkbox" id="hb-${i}" data-act="habit" data-iso="${iso}" data-i="${i}" ${hab.includes(h)?"checked":""}><div class="t"><label for="hb-${i}">${esc(h)}</label></div></div>`).join("")}</div></section>

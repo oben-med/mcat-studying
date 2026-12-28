@@ -194,7 +194,7 @@ function vToday(){
       <section class="card">
         <div class="card-h"><h2>Schedule</h2><a class="btn ghost small" href="#calendar">Add event</a></div>
         ${ev.filter(e=>!e.start).map(e=>`<p class="wk-note">${esc(e.title)} (all day)</p>`).join("")}
-        ${tl.length?`<div class="tl">${tl.map(b=>`<div class="slot ${b.kind}"><span class="num">${clock(b.s)}–${clock(b.e)}</span><span>${esc(b.t)}</span></div>`).join("")}</div>`:`<p class="empty">Nothing on the clock.</p>`}
+        ${tl.length?`<div class="tl">${tl.map((b,i)=>`<div class="slot ${b.kind}${b.task&&isDone(iso,b.task)?" done":""}"><span class="num">${clock(b.s)}–${clock(b.e)}</span><span>${esc(b.t)}</span>${b.task?`<input type="checkbox" id="sl-${i}" data-act="task" data-iso="${iso}" data-id="${esc(b.task.id)}" aria-label="Done: ${esc(b.task.t)}" ${isDone(iso,b.task)?"checked":""} ${iso>today?"disabled":""}>`:""}</div>`).join("")}</div>`:`<p class="empty">Nothing on the clock.</p>`}
       </section>
       <section class="card"><h3>Daily basics</h3>
         <div class="tasks">${set.habits.map((h,i)=>`<div class="task"><input type="checkbox" id="hb-${i}" data-act="habit" data-iso="${iso}" data-i="${i}" ${hab.includes(h)?"checked":""}><div class="t"><label for="hb-${i}">${esc(h)}</label></div></div>`).join("")}</div></section>

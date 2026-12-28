@@ -230,6 +230,10 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 #agentList ul{margin:6px 0;padding-left:18px;font-size:13px;white-space:normal}
 #agentForm{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}
 #agentForm textarea{flex:1;min-height:0;resize:none;font-size:16px}
+.slot:has(input){grid-template-columns:104px minmax(0,1fr) 22px;align-items:center}
+.tl .slot input{margin:0;width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
+.tl .slot.done{opacity:.55}
+.tl .slot.done span:not(.num){text-decoration:line-through}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}

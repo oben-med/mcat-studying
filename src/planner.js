@@ -184,13 +184,13 @@ function timeline(iso,tasks,S){
   fixed.forEach(f=>{ if(f.s-cur>=20) gaps.push([cur,f.s]); cur=Math.max(cur,f.e); });
   if(bed-30-cur>=20) gaps.push([cur,bed-30]);
   const blocks=[]; let g=0;
-  const first = t => t.id==="anki"?0 : t.id==="cars"?1 : 2; // Anki and CARS while fresh
+  const first = t => t.id==="setup"?-1 : t.id==="anki"?0 : t.id==="cars"?1 : 2; // Anki and CARS while fresh
   tasks.filter(t=>!t.extra&&t.m).sort((a,b)=>first(a)-first(b)).forEach(t=>{
     let need=t.m;
     while(need>0 && g<gaps.length){
       const [s,e]=gaps[g], len=Math.min(need,e-s,120);
       if(len<Math.min(20,need)){ g++; continue; }
-      blocks.push({s,e:s+len,t:t.t+(len<need||need<t.m?" (part)":""),kind:"study"});
+      blocks.push({s,e:s+len,t:t.t+(len<need||need<t.m?" (part)":""),kind:"study",task:t});
       need-=len; gaps[g][0]=s+len+10;
       if(need<20 && len<t.m) need=0; // no tiny leftover blocks
     }
