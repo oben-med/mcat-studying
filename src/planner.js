@@ -152,7 +152,8 @@ function tasksFor(iso,S,plan,today){
     return n && (iso===today ? n<=iso : iso>today && n===iso);
   }).slice(0,6);
   due.forEach(id=>add("R:"+id,"Content review",`Review: ${LESSON[id].t}`,"Recall from memory first, then check the notes. Do a few questions.",20,{review:id}));
-  add("cars","CARS","Jack Westin: daily passage + 2 more","Say the author's main point before reading the questions, then review every answer.",50);
+  if(budget(iso,set,S.f.events)<=150) add("cars","CARS","Jack Westin: daily passage","Busy day: one passage, reviewed properly.",20);
+  else add("cars","CARS","Jack Westin: daily passage + 2 more","Say the author's main point before reading the questions, then review every answer.",50);
   const uw = uwTarget(iso,S,today);
   if(uw) add("uw","UWorld",`UWorld: ${uw} questions + review`, ph===1 ? "Untimed, on topics you've covered. Read every explanation and log misses." : "Timed. Review every question, right or wrong.", Math.round(uw*3.2), {n:uw});
   if(ph===3){
