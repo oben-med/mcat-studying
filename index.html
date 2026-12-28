@@ -1453,9 +1453,15 @@ function tasksFor(iso,S,plan,today){
   if(HOLIDAYS[iso]){ anki(); add("cars","CARS","Jack Westin: daily passage","Holiday or not, keep the streak.",20); return out; }
   // One-time tasks stay on today's list until they're checked off.
   const doneOn = id => Object.keys(S.p.done).find(k=>k.endsWith("|"+id));
+  // Missed ones are spread out, one a day, so a backlog never lands all at once.
+  let next=today;
   Object.entries(ONCE).forEach(([day,list])=>list.forEach(([id,t,d,m])=>{
     const k=doneOn(id);
-    if(k ? k.startsWith(iso+"|") : iso===(day<today?today:day)) add(id,"Do once",t,d,m);
+    if(k){ if(k.startsWith(iso+"|")) add(id,"Do once",t,d,m); return; }
+    let on=day>next?day:next;
+    while(HOLIDAYS[on]) on=addD(on,1);
+    next=addD(on,1);
+    if(iso===on) add(id,"Do once",t,d,m);
   }));
   if(FULLS[iso]){ add("fl","Full-length",FULLS[iso],"Start at your real test time, official breaks only, phone in another room. Log your scores.",450); return out; }
   anki();
@@ -1488,7 +1494,7 @@ function tasksFor(iso,S,plan,today){
 
 // Mark which tasks don't fit in the day's study time.
 function fit(tasks,limit){
-  const rank = t => t.id==="anki"?0 : t.k==="Full-length"||t.id==="flrev"||t.k==="Do once"?1 : t.lesson?2 : t.review?3 : t.id==="cars"?3.2 : t.id==="uw"?3.5 : 6;
+  const rank = t => t.id==="anki"?0 : t.k==="Full-length"||t.id==="flrev"||t.k==="Do once"?1 : t.id==="cars"?1.5 : t.lesson?2 : t.review?3 : t.id==="uw"?3.5 : 6;
   let used=0;
   return tasks.map((t,i)=>[rank(t),i,t]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(([r,,t])=>{
     const extra = r>1 && used+t.m>limit+20;
