@@ -228,6 +228,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .agent-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
 #agentList{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
 #agentList ul{margin:6px 0;padding-left:18px;font-size:13px;white-space:normal}
+#agentPics:not(:empty){padding:6px 12px 0}
 #agentForm{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}
 #agentForm textarea{flex:1;min-height:0;resize:none;font-size:16px}
 .slot:has(input){grid-template-columns:104px minmax(0,1fr) 22px;align-items:center}
@@ -262,6 +263,8 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 <aside id="agent" aria-label="Planner assistant" hidden>
   <div class="agent-h"><b>Your planner agent</b><button class="btn ghost small" type="button" data-agent="close">Close</button></div>
   <div id="agentList" aria-live="polite"></div>
-  <form id="agentForm"><textarea class="in" id="agentIn" rows="2" aria-label="Message" placeholder="I work Friday 5 to 9pm…"></textarea><button class="btn primary" id="agentSend" type="submit">Send</button></form>
+  <div id="agentPics" class="small muted"></div>
+  <input type="file" id="agentFile" accept="image/png,image/jpeg,image/webp" multiple hidden>
+  <form id="agentForm"><button class="btn" type="button" data-agent="pics">Photo</button><textarea class="in" id="agentIn" rows="2" aria-label="Message" placeholder="I work Friday 5 to 9pm…"></textarea><button class="btn primary" id="agentSend" type="submit">Send</button></form>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

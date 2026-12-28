@@ -1,17 +1,17 @@
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // ===== State + sync =====
-const DEF = () => ({p:{lessons:{},conf:{},done:{},st:{},set:DEF_SET()}, c:{s:{},custom:[]}, l:{fl:[],qb:[],err:[]}, f:{events:[],todos:[],habits:{}}});
+const DEF = () => ({p:{lessons:{},conf:{},done:{},st:{},set:DEF_SET()}, c:{s:{},custom:[]}, l:{fl:[],qb:[],err:[]}, f:{events:[],todos:[],habits:{}}, n:{notes:[]}});
 let S = DEF();
 function normalize(k,v){ const d=DEF()[k]; const o=Object.assign({},d,v||{}); for(const key in d){ if(o[key]==null) o[key]=d[key]; } if(k==="p") o.set=Object.assign(DEF_SET(),o.set); return o; }
 const LSK = "road520:";
-const KEYS = ["p","c","l","f"];
+const KEYS = ["p","c","l","f","n"];
 function lsGet(k){ try{ const v=localStorage.getItem(LSK+k); return v?JSON.parse(v):null; }catch(e){ return null; } }
 function lsSet(k){ try{ localStorage.setItem(LSK+k, JSON.stringify(S[k])); }catch(e){} }
 KEYS.forEach(k=>{ const v=lsGet(k); if(v) S[k]=normalize(k,v); });
 
 let refs = null, syncMode = "connect";
-const W = {p:{},c:{},l:{},f:{}};
+const W = {p:{},c:{},l:{},f:{},n:{}};
 const confirmed = {};
 function setSync(m){
   syncMode = m;
@@ -58,7 +58,7 @@ async function initDb(){
   let id=null; try{ id = await user.id(); }catch(e){}
   if(!id){ setSync("local"); return; }
   const col = db.collection("data/users/"+id);
-  refs = {p:col.doc("progress"), c:col.doc("cards"), l:col.doc("logs"), f:col.doc("life")};
+  refs = {p:col.doc("progress"), c:col.doc("cards"), l:col.doc("logs"), f:col.doc("life"), n:col.doc("notes")};
   const slow = setTimeout(()=>{ if(syncMode==="connect") setSync("slow"); }, 10000);
   KEYS.forEach(k=>{
     refs[k].onSnapshot(snap=>{
@@ -149,6 +149,10 @@ function jwCard(){
     <form class="row" data-form="jw"><input class="in num" style="width:90px" type="number" name="c" min="0" max="10" placeholder="right" aria-label="Questions right" required><span class="muted">out of</span><input class="in num" style="width:90px" type="number" name="n" min="1" max="10" placeholder="total" aria-label="Total questions" required><button class="btn primary" type="submit">Log passage</button></form>
   </section>`;
 }
+
+// ===== Notes filed from your screenshots =====
+const noteBlock = n => `<div class="task" style="grid-template-columns:minmax(0,1fr) auto"><div class="t"><b>${esc(n.title)}</b><ul class="notes">${n.points.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><span class="small muted">${esc(fmtShort(n.date))} · ${esc(SUBJ[n.subj].n)}</span></div>${delBtn("note",n.id)}</div>`;
+const noteCard = (title,list) => list.length?`<section class="card"><h2>${title}</h2><div class="tasks">${list.slice().reverse().map(noteBlock).join("")}</div></section>`:"";
 
 // ===== Today =====
 let viewDay = null;
@@ -276,6 +280,7 @@ function vContent(){
     </section>
     <section class="card"><h3>Progress by subject</h3><div class="mastery">${bars}</div><p class="muted small">Darker green means a later stage. Already know something well from class? Set its stage here and the plan skips it.</p></section>
   </div>
+  ${noteCard("My notes",S.n.notes)}
   <section class="card">
     <div class="card-h"><h2>AAMC outline</h2><a class="btn small" href="${AAMC_PDF}" target="_blank" rel="noopener">Official PDF</a></div>
     <p class="muted small">Every content category on the exam and how many of its topics you've learned. The percentage is your Nov 13 diagnostic. Short titles: check the PDF for the exact wording and subtopics.</p>
@@ -364,6 +369,7 @@ function vLesson(id){
   <div class="grid2">
     <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
       <section class="card"><h2>High-yield notes</h2><ul class="notes">${l.n.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>
+      ${noteCard("Your notes",S.n.notes.filter(n=>n.lesson===id))}
       <section class="card" id="quiz"><div class="card-h"><h2>Quiz me</h2><span class="muted small">MCAT-style, written fresh by Claude each time</span></div>
         ${quizBody(id,qz)}</section>
     </div>
@@ -594,7 +600,7 @@ view.addEventListener("click",async e=>{
   else if(a==="conf"){ S.p.conf[el.dataset.id]=+el.dataset.v; save("p"); render(); }
   else if(a==="lessondone"){ const id=el.dataset.id; setLesson(id,!S.p.lessons[id]); render(); }
   else if(a==="del"){ const kind=el.dataset.kind, id=el.dataset.id, key=kind+id; if(delArm!==key){ delArm=key; render(); return; }
-    if(kind==="event"){ S.f.events=S.f.events.filter(x=>x.id!==id); save("f"); } else if(kind==="todo"){ S.f.todos=S.f.todos.filter(x=>x.id!==id); save("f"); } else { S.l[kind]=S.l[kind].filter(x=>x.id!==id); save("l"); }
+    if(kind==="event"){ S.f.events=S.f.events.filter(x=>x.id!==id); save("f"); } else if(kind==="todo"){ S.f.todos=S.f.todos.filter(x=>x.id!==id); save("f"); } else if(kind==="note"){ S.n.notes=S.n.notes.filter(x=>x.id!==id); save("n"); } else { S.l[kind]=S.l[kind].filter(x=>x.id!==id); save("l"); }
     delArm=null; render(); }
   else if(a==="reveal"){ rv.show=true; render(); }
   else if(a==="grade"){ grade(+el.dataset.g); }
