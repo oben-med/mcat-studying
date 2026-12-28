@@ -135,6 +135,21 @@ function taskRow(iso,t){
     <span class="m">${t.m?mins(t.m):""}</span></div>`;
 }
 
+// ===== Jack Westin tracker (typed in by hand; their account can't be read from here) =====
+const isJw = r => r.src==="Jack Westin" && r.subj==="CARS";
+function jwCard(){
+  const today=todayIso(), rows=S.l.qb.filter(isJw), days=new Set(rows.map(r=>r.date));
+  const sum=a=>a.reduce((x,r)=>({n:x.n+ +r.n,c:x.c+ +r.c,k:x.k+1}),{n:0,c:0,k:0});
+  const pct=t=>t.n?Math.round(100*t.c/t.n)+"%":"–";
+  const all=sum(rows), week=sum(rows.filter(r=>r.date>addD(today,-7))), mine=sum(rows.filter(r=>r.date===today));
+  let d=days.has(today)?today:addD(today,-1), run=0; while(days.has(d)){ run++; d=addD(d,-1); }
+  return `<section class="card">
+    <div class="card-h"><h2>Jack Westin</h2><a class="btn small" href="https://jackwestin.com/" target="_blank" rel="noopener">Open</a></div>
+    <p class="muted small">${mine.k} passage${mine.k===1?"":"s"} today · ${run}-day streak · ${pct(week)} this week · ${pct(all)} overall (${all.k} passage${all.k===1?"":"s"})</p>
+    <form class="row" data-form="jw"><input class="in num" style="width:90px" type="number" name="c" min="0" max="10" placeholder="right" aria-label="Questions right" required><span class="muted">out of</span><input class="in num" style="width:90px" type="number" name="n" min="1" max="10" placeholder="total" aria-label="Total questions" required><button class="btn primary" type="submit">Log passage</button></form>
+  </section>`;
+}
+
 // ===== Today =====
 let viewDay = null;
 function vToday(){
@@ -175,6 +190,7 @@ function vToday(){
       </section>
     </div>
     <div class="col">
+      ${iso===today?jwCard():""}
       <section class="card">
         <div class="card-h"><h2>Schedule</h2><a class="btn ghost small" href="#calendar">Add event</a></div>
         ${ev.filter(e=>!e.start).map(e=>`<p class="wk-note">${esc(e.title)} (all day)</p>`).join("")}
@@ -608,6 +624,13 @@ view.addEventListener("submit",e=>{
     if(ev.start && ev.end && ev.end<=ev.start){ toast("End time has to be after start time"); return; }
     S.f.events.push(ev); save("f"); calSel=ev.date; calMonth=ev.date.slice(0,7); toast("Event added"); render(); }
   else if(kind==="fl"){ S.l.fl.push({id:uid(),date:fd.date,exam:fd.exam,cp:+fd.cp,cars:+fd.cars,bb:+fd.bb,ps:+fd.ps}); save("l"); toast("Score saved"); render(); }
+  else if(kind==="jw"){
+    if(+fd.c>+fd.n){ toast("Right can't be more than total"); return; }
+    const d=todayIso(); S.l.qb.push({id:uid(),date:d,src:"Jack Westin",subj:"CARS",n:+fd.n,c:+fd.c}); save("l");
+    // Today's CARS task checks itself off once enough passages are logged.
+    const t=dayTasks(d).find(x=>x.id==="cars");
+    if(t && !isDone(d,t) && S.l.qb.filter(r=>isJw(r)&&r.date===d).length>=(t.m>20?3:1)) setDone(d,t,true);
+    toast("Passage logged"); render(); }
   else if(kind==="qb"){ if(+fd.c>+fd.n){ toast("Correct can't be more than questions"); return; } S.l.qb.push({id:uid(),date:fd.date,src:fd.src,subj:fd.subj,n:+fd.n,c:+fd.c}); save("l"); toast("Block logged"); render(); }
   else if(kind==="err"){ S.l.err.push({id:uid(),date:fd.date,src:fd.src,subj:fd.subj,why:fd.why,topic:fd.topic,fix:fd.fix}); if(S.l.err.length>600) S.l.err=S.l.err.slice(-600); save("l"); toast("Added to your Error Log"); render(); }
   else if(kind==="card"){ S.c.custom=S.c.custom||[]; S.c.custom.push({id:"u"+uid(),q:fd.q,a:fd.a,s:fd.s}); rv.prefill=null; save("c"); rv.q=null; toast("Card added; it's due today"); render(); }
